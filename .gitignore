@@ -1,0 +1,13 @@
+*.dll
+*.pdb
+*.exe
+*.zip
+*.ttf
+*.log
+build/
+dist/
+*.assets
+*.bundle
+*_Data/
+__pycache__/
+
