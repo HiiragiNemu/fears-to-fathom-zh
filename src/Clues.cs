@@ -187,6 +187,7 @@ public sealed partial class Clues : MonoBehaviour {
         plate.rectTransform.sizeDelta=new Vector2(width+size,height+size*.6f);
     }
     void LateUpdate(){
+        Chinese.RefreshMenu();
         if(!InChinese()){Present(null);return;}
         var scene=SceneManager.GetActiveScene();
         if(scene.buildIndex<1 || scene.buildIndex>3 || Time.timeScale<=0 || (scene.buildIndex==1 && Cursor.visible)){
@@ -207,7 +208,7 @@ public sealed partial class Clues : MonoBehaviour {
     }
     void OnDestroy(){
         if(overlay)Destroy(overlay.gameObject);
-        if(current==this)current=null;
+        if(current==this){Chinese.ClearMenu();current=null;}
     }
 }
 }

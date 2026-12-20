@@ -552,7 +552,14 @@ public class TMP_Dropdown : Behaviour
         public Material image;
     }
     public List<Item> options = new List<Item>();
-    public int value;
+    public int value, refreshes;
+    public TMP_Text captionText;
+    public void RefreshShownValue()
+    {
+        refreshes++;
+        if (captionText)
+            captionText.text = Magius.Chinese.Modern(captionText, options[value].text);
+    }
 }
 public class TMP_Text : Behaviour
 {

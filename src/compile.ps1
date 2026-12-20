@@ -9,7 +9,7 @@ foreach($n in 1,2){
  $refs=@('mscorlib','System','System.Core','netstandard','UnityEngine','UnityEngine.CoreModule','UnityEngine.PhysicsModule','UnityEngine.IMGUIModule','UnityEngine.UI','UnityEngine.UIModule','UnityEngine.TextRenderingModule','UnityEngine.TextCoreModule','Unity.TextMeshPro')|ForEach-Object{"/r:$data\Managed\$_.dll"}
  if($n -eq 2){$refs+="/r:$data\Managed\UnityEngine.VideoModule.dll"}
  New-Item -ItemType Directory -Force "build\ep$n" |Out-Null
- & $compiler /nologo /target:library /optimize+ /noconfig /nostdlib+ /codepage:65001 "/define:EP$n" "/out:build\ep$n\Magius.FTF.dll" "/resource:locale\ep$n.tsv,zh.tsv" @refs src\Chinese.cs src\Clues.cs src\Broadcast.cs
+ & $compiler /nologo /target:library /optimize+ /noconfig /nostdlib+ /codepage:65001 "/define:EP$n" "/out:build\ep$n\Magius.FTF.dll" "/resource:locale\ep$n.tsv,zh.tsv" @refs src\Chinese.cs src\Clues.cs src\Broadcast.cs src\Menu.cs
  if($LASTEXITCODE){throw "Episode $n runtime"}
 }
 if($Cecil){

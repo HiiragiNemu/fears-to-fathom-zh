@@ -9,7 +9,7 @@ using TMPro;
 using UnityEngine.TextCore.LowLevel;
 
 namespace Magius {
-public static class Chinese {
+public static partial class Chinese {
     static readonly Dictionary<string,string> data = new Dictionary<string,string>(StringComparer.Ordinal);
     static readonly Dictionary<string,string> cache = new Dictionary<string,string>(StringComparer.Ordinal);
 
@@ -135,6 +135,9 @@ public static class Chinese {
         scale.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
     }
     public static string Legacy(Text t,string s) {
+#if EP2
+        s=MenuInput(t,s);
+#endif
         string v=Map(s);
 #if EP2
         if(t && Application.isPlaying)Clues.Attach();
@@ -262,6 +265,9 @@ public static class Chinese {
     }
 #endif
     public static string Modern(TMP_Text t,string s) {
+#if EP2
+        s=MenuInput(t,s);
+#endif
         string v=Map(s);
 #if EP2
         if(!DisplayLanguage.Enabled){

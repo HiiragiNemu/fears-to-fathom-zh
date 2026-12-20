@@ -271,6 +271,7 @@ public sealed partial class Clues
         LegacyAndDialog();
         CheckWord();
         CheckNotice();
+        CheckExistingMenu();
         if (count != 249)
             throw new Exception("Test count changed");
         Console.WriteLine("TOTAL-FAIL\t" + fails);

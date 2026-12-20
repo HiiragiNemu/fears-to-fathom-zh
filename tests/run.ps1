@@ -7,8 +7,8 @@ $testDir = Join-Path $root 'build\tests'
 New-Item -ItemType Directory -Force -Path $testDir | Out-Null
 $exe = Join-Path $testDir 'ReadAndSwitch.exe'
 & $compiler /nologo /target:exe /main:Run /define:EP2 /codepage:65001 /optimize+ "/out:$exe" `
-    "/resource:$root\locale\ep2.tsv,zh.tsv" "$root\src\Chinese.cs" "$root\src\Clues.cs" "$root\src\Broadcast.cs" `
-    "$PSScriptRoot\ViewDoubles.cs" "$PSScriptRoot\ReadingTests.cs" "$PSScriptRoot\LanguageTests.cs"
+    "/resource:$root\locale\ep2.tsv,zh.tsv" "$root\src\Chinese.cs" "$root\src\Clues.cs" "$root\src\Broadcast.cs" "$root\src\Menu.cs" `
+    "$PSScriptRoot\ViewDoubles.cs" "$PSScriptRoot\ReadingTests.cs" "$PSScriptRoot\LanguageTests.cs" "$PSScriptRoot\MenuTests.cs"
 if ($LASTEXITCODE) { throw 'Test build failed.' }
 & $exe
 if ($LASTEXITCODE) { throw 'Reading or language regression.' }
