@@ -50,7 +50,7 @@ public static class Chinese {
     // A skip at either of the last two glyphs is left pending by the original
     // typewriter. Do not spend that previous click on a new Chinese NPC line.
     public static bool CarrySkip(bool pending, bool revealing, string line) {
-        if(!pending || revealing || string.IsNullOrEmpty(line))return pending;
+        if(!DisplayLanguage.Enabled || !pending || revealing || string.IsNullOrEmpty(line))return pending;
         const string prefix="<font=dogicapixelbold SDF><mark=#00000090>", suffix="</mark>";
         if(!line.StartsWith(prefix,StringComparison.Ordinal) || !line.EndsWith(suffix,StringComparison.Ordinal))return pending;
         string body=line.Substring(prefix.Length,line.Length-prefix.Length-suffix.Length);
@@ -58,6 +58,9 @@ public static class Chinese {
     }
 #endif
     public static string Map(string s) {
+#if EP2
+        if(!DisplayLanguage.Enabled)return s;
+#endif
         if(string.IsNullOrEmpty(s))return s;
         string v=Lookup(s);
         if(v!=s || Han(s))return v;
@@ -131,6 +134,7 @@ public static class Chinese {
         string v=Map(s);
 #if EP2
         if(t && Application.isPlaying)Clues.Attach();
+        if(!DisplayLanguage.Enabled)return s;
 #endif
         if(Han(v) && t){
             try {
@@ -249,6 +253,18 @@ public static class Chinese {
 #endif
     public static string Modern(TMP_Text t,string s) {
         string v=Map(s);
+#if EP2
+        if(!DisplayLanguage.Enabled){
+            // Preserve a way back into Chinese even from another language.
+            // No other label, dialogue, price or fallback is translated here.
+            if(s!="English" || !t || (t.name!="Item Label" && t.name!="Label") ||
+               t.gameObject.scene.buildIndex!=0)return s;
+            var menu=t.GetComponentInParent<TMP_Dropdown>();
+            if(!menu || menu.name!="Language" || menu.options.Count==0 ||
+               menu.options[0].text!="English")return s;
+            v=Lookup(s);
+        }
+#endif
         if(Han(v) && t) {
             try {
                 // The intro, motel arrival and conclusion position groups from the bottom.

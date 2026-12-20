@@ -3,11 +3,36 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 namespace Magius {
+// English is the menu slot used by the patch. The stock initial selector is
+// English. Observe committed changes only, never previews or player settings.
+public static class DisplayLanguage {
+    static volatile bool outside;
+    internal static bool Enabled {get{return !outside;}}
+    internal static int Revision {get;private set;}
+    public static void Changed(string code){
+        if(string.IsNullOrEmpty(code))return;
+        bool next=!string.Equals(code,"en",System.StringComparison.OrdinalIgnoreCase);
+        if(next==outside)return;
+        outside=next;
+        Revision++;
+    }
+}
 public sealed partial class Clues : MonoBehaviour {
     static Clues current;
     static float helloUntil;
+    int seenLanguage;
+    bool InChinese(){
+        if(seenLanguage!=DisplayLanguage.Revision){
+            seenLanguage=DisplayLanguage.Revision;
+            helloUntil=0f;
+            helloScene=-1;
+            nextProbe=0f;
+            Forget();
+        }
+        return DisplayLanguage.Enabled;
+    }
     float nextProbe;
-    GameObject dialogueRoot;
+    Collider readingItem;
     int helloScene=-1;
     bool upper,lower;
     string note;
@@ -25,18 +50,12 @@ public sealed partial class Clues : MonoBehaviour {
     }
     // Called after the game actually plays a voice clip. Never predict a story event.
     public static void Hello(){
+        if(!DisplayLanguage.Enabled)return;
         Attach();
-        // The last greeting can still be readable when the player opens the
-        // reply menu. Locate its root even while inactive, once per scene.
+        current.InChinese();
         var scene=SceneManager.GetActiveScene();
         current.helloScene=scene.handle;
-        if(!current.dialogueRoot && scene.isLoaded){
-            foreach(var root in scene.GetRootGameObjects()){
-                if(root.name!="UI")continue;
-                var panel=root.transform.Find("DialogueUI");
-                if(panel){current.dialogueRoot=panel.gameObject;break;}
-            }
-        }
+        current.BindPanels(scene);
         helloUntil=Time.unscaledTime+1.35f;
     }
     static string Read(RaycastHit hit){
@@ -63,19 +82,36 @@ public sealed partial class Clues : MonoBehaviour {
         if(mat.StartsWith("Pills") && hit.distance<1.35f)return "药瓶标签　氢可酮／对乙酰氨基酚";
         return null;
     }
+    void Forget(){
+        readingItem=null;
+        note=null; tvNote=false;
+        petFoodSince=watching=-1f;
+    }
+    // Only re-check a current label or a pending shelf dwell. Other frames keep
+    // the 90 ms probe. A new occluder or looking at a different bag breaks focus.
+    bool StillReading(){
+        if(!readingItem || !eyes || !eyes.isActiveAndEnabled)return false;
+        RaycastHit hit;
+        var ray=eyes.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        if(!Physics.Raycast(ray,out hit,1.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ||
+           hit.collider!=readingItem)return false;
+        return Read(hit)==(petFoodSince>=0f?PetFood:note);
+    }
     void Update(){
-        if(Time.unscaledTime<nextProbe)return;
+        if(!InChinese() || Time.unscaledTime<nextProbe)return;
         nextProbe=Time.unscaledTime+.09f;
-        note=null;tvNote=false;
-        int scene=SceneManager.GetActiveScene().buildIndex;
-        if(scene<1 || scene>3 || Time.timeScale<=0 || Cursor.visible){petFoodSince=-1f;watching=-1f;return;}
+        var scene=SceneManager.GetActiveScene();
+        if(scene.buildIndex<1 || scene.buildIndex>3 || Time.timeScale<=0 ||
+            !BindPanels(scene) || !Quiet()){Forget();return;}
+        var previous=readingItem;
+        readingItem=null; note=null; tvNote=false;
         if(!eyes || !eyes.isActiveAndEnabled) {
             eyes=Camera.main;
             if(!eyes)foreach(var c in Camera.allCameras)if(!c.targetTexture && (c.cullingMask&1)!=0){eyes=c;break;}
         }
         note=Look(eyes);
         if(note!=PetFood){petFoodSince=-1f;return;}
-        if(petFoodSince<0f)petFoodSince=Time.unscaledTime;
+        if(petFoodSince<0f || previous!=readingItem)petFoodSince=Time.unscaledTime;
         if(Time.unscaledTime-petFoodSince<.35f)note=null;
     }
     string Look(Camera view){
@@ -87,7 +123,9 @@ public sealed partial class Clues : MonoBehaviour {
         }
         if(hit.collider.gameObject.scene.buildIndex>=2 && hit.collider.name=="TV_static_mesh")return Watch(hit,ray);
         watching=-1f;
-        return hit.distance<=1.8f?Read(hit):null;
+        var text=hit.distance<=1.8f?Read(hit):null;
+        if(text!=null)readingItem=hit.collider;
+        return text;
     }
     void CreatePanel(){
         // An independent screen-space canvas keeps the original game UI hierarchy
@@ -122,7 +160,7 @@ public sealed partial class Clues : MonoBehaviour {
         }
         if(!overlay)CreatePanel();
         if(!overlay.enabled)overlay.enabled=true;
-        bool above=text=="喂……？" && dialogueRoot && dialogueRoot.activeInHierarchy;
+        bool above=text=="喂……？" && replyPanel && replyPanel.gameObject.activeInHierarchy;
         bool below=tvNote && text==note;
         if(above!=upper || below!=lower){
             lower=below;
@@ -144,12 +182,18 @@ public sealed partial class Clues : MonoBehaviour {
         plate.rectTransform.sizeDelta=new Vector2(width+size,height+size*.6f);
     }
     void LateUpdate(){
-        int scene=SceneManager.GetActiveScene().buildIndex;
-        if(scene<1 || scene>3 || Time.timeScale<=0 || (scene==1 && Cursor.visible)){Present(null);return;}
-        bool voice=Time.unscaledTime<helloUntil && SceneManager.GetActiveScene().handle==helloScene;
+        if(!InChinese()){Present(null);return;}
+        var scene=SceneManager.GetActiveScene();
+        if(scene.buildIndex<1 || scene.buildIndex>3 || Time.timeScale<=0 || (scene.buildIndex==1 && Cursor.visible)){
+            Forget(); Present(null); return;
+        }
+        bool voice=Time.unscaledTime<helloUntil && scene.handle==helloScene;
+        // Do not silence the spoken greeting: it moves above the choices.
+        if(scene.handle!=readingScene || !scene.isLoaded || !HavePanels() || !Quiet() ||
+           (!tvNote && (note!=null || petFoodSince>=0f) && !StillReading()))Forget();
         // On a cut or a glance away, don't wait for the next physical probe.
         if(tvNote){
-            if(!eyes || !eyes.isActiveAndEnabled || !Quiet() || !Playing() ||
+            if(!eyes || !eyes.isActiveAndEnabled || !Playing() ||
                 !television.bounds.IntersectRay(eyes.ViewportPointToRay(new Vector3(.5f,.5f,0)))){
                 tvNote=false;note=null;watching=-1f;
             }else note=AtTime(programme.time);

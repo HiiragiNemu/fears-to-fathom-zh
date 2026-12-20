@@ -1,6 +1,7 @@
 #if EP2
 using UnityEngine;
 using UnityEngine.Video;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 namespace Magius {
@@ -73,6 +74,31 @@ public sealed partial class Clues {
     Text oldNarrator;
     float watching=-1f;
     bool tvNote;
+    int readingScene=-1;
+    // The player can read a sign or a shelf label without ever looking at the TV.
+    bool HavePanels(){
+        return phonePanel && replyPanel && (narrator || oldNarrator);
+    }
+    bool BindPanels(Scene scene){
+        if(!scene.isLoaded)return false;
+        if(scene.handle!=readingScene){
+            readingScene=scene.handle;
+            Forget();
+            eyes=null; programme=null; television=null;
+            phonePanel=replyPanel=null; narrator=null; oldNarrator=null;
+        }
+        if(HavePanels())return true;
+        // May run before the UI exists. Retry on the next regular probe, never every frame.
+        foreach(var root in scene.GetRootGameObjects()){
+            if(root.name!="UI")continue;
+            phonePanel=root.transform.Find("Phone EP2");
+            replyPanel=root.transform.Find("DialogueUI");
+            var subs=root.transform.Find("Subs/SUB TEXT");
+            if(subs){narrator=subs.GetComponent<TMP_Text>();oldNarrator=subs.GetComponent<Text>();}
+            break;
+        }
+        return HavePanels();
+    }
     bool Quiet(){
         if(Cursor.visible || (phonePanel && phonePanel.gameObject.activeInHierarchy) ||
             (replyPanel && replyPanel.gameObject.activeInHierarchy))return false;
@@ -95,15 +121,6 @@ public sealed partial class Clues {
                 video.clip.height!=480 || video.clip.frameCount!=18244)return false;
             programme=video;
             television=tube.GetComponent<Renderer>();
-            phonePanel=replyPanel=null; narrator=null;oldNarrator=null;
-            foreach(var root in shell.gameObject.scene.GetRootGameObjects()){
-                if(root.name!="UI")continue;
-                phonePanel=root.transform.Find("Phone EP2");
-                replyPanel=root.transform.Find("DialogueUI");
-                var subs=root.transform.Find("Subs/SUB TEXT");
-                if(subs){narrator=subs.GetComponent<TMP_Text>();oldNarrator=subs.GetComponent<Text>();}
-                break;
-            }
         }
         if(!Playing() || !Quiet() || !television.bounds.IntersectRay(ray))return false;
         // The cabinet has a single collider. Also check the smaller glass surface
