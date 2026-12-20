@@ -1,13 +1,17 @@
 #if EP2
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 namespace Magius {
 public sealed class Clues : MonoBehaviour {
     static Clues current;
     static float helloUntil;
     float nextProbe;
     string note;
-    GUIStyle style;
+    Canvas overlay;
+    Image plate;
+    Text label;
+    int lastWidth,lastHeight;
     Camera eyes;
     public static void Attach(){
         if(current)return;
@@ -43,28 +47,66 @@ public sealed class Clues : MonoBehaviour {
             eyes=Camera.main;
             if(!eyes)foreach(var c in Camera.allCameras)if(!c.targetTexture && (c.cullingMask&1)!=0){eyes=c;break;}
         }
-        if(!eyes)return;
-        RaycastHit hit;
-        var ray=eyes.ViewportPointToRay(new Vector3(.5f,.5f,0));
-        if(Physics.Raycast(ray,out hit,1.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))note=Read(hit);
+        note=Look(eyes);
     }
-    void OnGUI(){
-        if(Event.current.type!=EventType.Repaint || Time.timeScale<=0)return;
-        string text=Time.unscaledTime<helloUntil?"喂……？":note;
-        if(string.IsNullOrEmpty(text))return;
-        if(style==null)style=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,wordWrap=true};
-        style.font=Chinese.Face();
-        style.fontSize=Mathf.Clamp(Mathf.RoundToInt(Screen.height/42f),15,52);
-        float w=Mathf.Min(Screen.width*.65f,style.fontSize*(text.Length>20?30:Mathf.Max(6,text.Length+2)));
-        float h=style.CalcHeight(new GUIContent(text),w)+14;
-        Rect r=new Rect((Screen.width-w)/2,Screen.height*.79f-h/2,w,h);
-        Color old=GUI.color;
-        GUI.color=new Color(0,0,0,.78f);
-        GUI.DrawTexture(new Rect(r.x-12,r.y,r.width+24,r.height),Texture2D.whiteTexture);
-        GUI.color=Color.white;
-        style.normal.textColor=new Color(1f,.91f,.58f);
-        GUI.Label(r,text,style);
-        GUI.color=old;
+    static string Look(Camera view){
+        if(!view)return null;
+        RaycastHit hit;
+        var ray=view.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        return Physics.Raycast(ray,out hit,1.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)?Read(hit):null;
+    }
+    void CreatePanel(){
+        // An independent screen-space canvas keeps the original game UI hierarchy
+        // intact. Neither the backing nor the label receives player input.
+        overlay=new GameObject("Magius · 阅读",typeof(RectTransform)).AddComponent<Canvas>();
+        DontDestroyOnLoad(overlay.gameObject);
+        overlay.renderMode=RenderMode.ScreenSpaceOverlay;
+        overlay.sortingOrder=210;
+        overlay.gameObject.layer=5;
+        plate=new GameObject("Backing",typeof(RectTransform)).AddComponent<Image>();
+        plate.rectTransform.SetParent(overlay.transform,false);
+        plate.rectTransform.anchorMin=plate.rectTransform.anchorMax=new Vector2(.5f,.215f);
+        plate.rectTransform.anchoredPosition=Vector2.zero;
+        plate.color=new Color(.01f,.009f,.006f,.85f);
+        plate.raycastTarget=false;
+        plate.gameObject.layer=5;
+        label=new GameObject("阅读字幕",typeof(RectTransform)).AddComponent<Text>();
+        label.rectTransform.SetParent(plate.transform,false);
+        label.rectTransform.anchoredPosition=Vector2.zero;
+        label.font=Chinese.Face();
+        label.alignment=TextAnchor.MiddleCenter;
+        label.horizontalOverflow=HorizontalWrapMode.Wrap;
+        label.verticalOverflow=VerticalWrapMode.Overflow;
+        label.color=new Color(1f,.92f,.59f,1f);
+        label.raycastTarget=false;
+        label.gameObject.layer=5;
+    }
+    void Present(string text){
+        if(string.IsNullOrEmpty(text)){
+            if(overlay && overlay.enabled)overlay.enabled=false;
+            return;
+        }
+        if(!overlay)CreatePanel();
+        if(!overlay.enabled)overlay.enabled=true;
+        if(text==label.text && Screen.width==lastWidth && Screen.height==lastHeight)return;
+        lastWidth=Screen.width;lastHeight=Screen.height;
+        int size=Mathf.Clamp(Mathf.RoundToInt(lastHeight/42f),15,52);
+        float width=Mathf.Min(lastWidth*.76f,size*(text.Length>24?29:Mathf.Max(6,text.Length+2)));
+        label.fontSize=size;
+        label.rectTransform.sizeDelta=new Vector2(width,size*2);
+        label.text=text;
+        float height=Mathf.Ceil(label.preferredHeight)+4;
+        label.rectTransform.sizeDelta=new Vector2(width,height);
+        plate.rectTransform.sizeDelta=new Vector2(width+size,height+size*.6f);
+    }
+    void LateUpdate(){
+        int scene=SceneManager.GetActiveScene().buildIndex;
+        if((scene!=2 && scene!=3)||Time.timeScale<=0){Present(null);return;}
+        Present(Time.unscaledTime<helloUntil?"喂……？":note);
+    }
+    void OnDestroy(){
+        if(overlay)Destroy(overlay.gameObject);
+        if(current==this)current=null;
     }
 }
 }

@@ -100,6 +100,19 @@ public static class Chinese {
         bubble.sizeDelta=new Vector2(w,bubble.sizeDelta.y);
         bubble.anchoredPosition=pos;
     }
+    static void FitTitleMenu(Text t) {
+        // Both games place the contact line at the base of a 16:9 title canvas.
+        // On wide monitors the original width-only scaler pushes it off screen.
+        if(!t || t.name!="Text (1)" || t.gameObject.scene.buildIndex!=0)return;
+        var panel=t.transform.parent;
+        if(!panel || (panel.name!="f2f intro panel" && panel.name!="epInfo Panel"))return;
+        var scale=t.GetComponentInParent<CanvasScaler>();
+        if(!scale || scale.name!="Canvas" || scale.uiScaleMode!=CanvasScaler.ScaleMode.ScaleWithScreenSize ||
+            scale.screenMatchMode!=CanvasScaler.ScreenMatchMode.MatchWidthOrHeight ||
+            scale.referenceResolution!=new Vector2(800,600) || scale.matchWidthOrHeight!=0f)return;
+        scale.referenceResolution=new Vector2(800,450);
+        scale.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+    }
     public static string Legacy(Text t,string s) {
         string v=Map(s);
 #if EP2
@@ -107,6 +120,7 @@ public static class Chinese {
 #endif
         if(Han(v) && t){
             try {
+                FitTitleMenu(t);
                 Font f=Face();
                 if(t.font!=f)t.font=f;
                 FitBubble(t,v);
@@ -157,6 +171,18 @@ public static class Chinese {
                 if(v.IndexOf("<font=",StringComparison.OrdinalIgnoreCase)>=0){
 #if EP2
                     PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/dogicapixelbold SDF"));
+                    // This bottom-aligned speaker label has a one-line English rect. Grow
+                    // upwards only, keeping the baseline and the three choices below it fixed.
+                    if(t.name=="NPC Dialogue Head" && t.alignment==TextAlignmentOptions.BottomLeft){
+                        RectTransform r=t.rectTransform;
+                        float oldHeight=r.rect.height;
+                        float target=Mathf.Ceil(t.fontSize*5.25f);
+                        if(oldHeight>0 && oldHeight<target && r.anchorMin.y==r.anchorMax.y){
+                            var pos=r.anchoredPosition;
+                            r.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,target);
+                            r.anchoredPosition=pos+new Vector2(0f,(target-oldHeight)*r.pivot.y);
+                        }
+                    }
                     if(t.name=="PRICE" && v.StartsWith("<font=Electronic Highway Sign SDF>",StringComparison.Ordinal)){
                         // This line doubles as the machine's status display. Keep the
                         // original centre and horizontal extent, allow one full CJK line.
