@@ -13,7 +13,9 @@
 
 **请从 [Releases](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases) 查找经过说明的版本。** 仓库源码压缩包不是安装包。没有列出对应版本时，请勿强行安装。
 
-**使用第二集 preview.3 的玩家请升级到 preview.4**：第三版中，NPC 台词可能和回复选项叠在一起。退出游戏，用原包的 Restore.cmd 还原第二集，再用第四版的 Install.cmd 安装。第一集无需重装。
+**[下载第五版预览补丁](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.5)**：两集共用一个 ZIP。新版修复部分超宽屏开场旁白、第二集旅馆过场、尾声与高 DPI 片尾排版，调整短信和口语。近看加油站的狗粮包装时可看到中文标签，咖啡机和零食机的操作用语也作了区分。
+
+**升级**：退出游戏，用旧版的 Restore.cmd 还原已安装的分集，再用本版的 Install.cmd 分别安装。不要覆盖旧版或删除备份。
 
 ## 翻译原则
 

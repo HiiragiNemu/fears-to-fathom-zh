@@ -8,6 +8,8 @@ public sealed class Clues : MonoBehaviour {
     static float helloUntil;
     float nextProbe;
     string note;
+    const string PetFood="PATPAT 狗粮（20 公斤）";
+    float petFoodSince=-1f;
     Canvas overlay;
     Image plate;
     Text label;
@@ -26,6 +28,15 @@ public sealed class Clues : MonoBehaviour {
     static string Read(RaycastHit hit){
         var tr=hit.collider.transform;
         var n=tr.name;
+        // Only a shelf package: no held items, inventory objects or purchase hints.
+        // Its collider is on the parent, but the live renderer is on a child.
+        if(n.StartsWith("DogFood_2ujlf0") && tr.gameObject.scene.buildIndex==1 &&
+            tr.parent && tr.parent.name=="MarketMisc" && tr.gameObject.layer==0 && hit.distance<=1.65f){
+            var child=tr.Find("DogFood_2ujlf0 (3)");
+            var bag=child?child.GetComponent<Renderer>():null;
+            return bag && bag.enabled && child.gameObject.activeInHierarchy && bag.sharedMaterial &&
+                bag.sharedMaterial.name.StartsWith("PetFood_2ujlf0")?PetFood:null;
+        }
         if(!n.StartsWith("flyer") && n!="Pills" && n!="LP")return null;
         var renderer=tr.GetComponent<Renderer>();
         if(!renderer || !renderer.enabled || !renderer.sharedMaterial)return null;
@@ -43,12 +54,15 @@ public sealed class Clues : MonoBehaviour {
         nextProbe=Time.unscaledTime+.09f;
         note=null;
         int scene=SceneManager.GetActiveScene().buildIndex;
-        if((scene!=2 && scene!=3)||Time.timeScale<=0 || Cursor.visible)return;
+        if(scene<1 || scene>3 || Time.timeScale<=0 || Cursor.visible){petFoodSince=-1f;return;}
         if(!eyes || !eyes.isActiveAndEnabled) {
             eyes=Camera.main;
             if(!eyes)foreach(var c in Camera.allCameras)if(!c.targetTexture && (c.cullingMask&1)!=0){eyes=c;break;}
         }
         note=Look(eyes);
+        if(note!=PetFood){petFoodSince=-1f;return;}
+        if(petFoodSince<0f)petFoodSince=Time.unscaledTime;
+        if(Time.unscaledTime-petFoodSince<.35f)note=null;
     }
     static string Look(Camera view){
         if(!view)return null;
@@ -102,7 +116,7 @@ public sealed class Clues : MonoBehaviour {
     }
     void LateUpdate(){
         int scene=SceneManager.GetActiveScene().buildIndex;
-        if((scene!=2 && scene!=3)||Time.timeScale<=0){Present(null);return;}
+        if(scene<1 || scene>3 || Time.timeScale<=0 || (scene==1 && Cursor.visible)){Present(null);return;}
         Present(Time.unscaledTime<helloUntil?"喂……？":note);
     }
     void OnDestroy(){

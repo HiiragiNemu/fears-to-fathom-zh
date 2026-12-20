@@ -117,8 +117,11 @@ public static class Chinese {
         if(!t || t.name!="Text (1)" || t.gameObject.scene.buildIndex!=0)return;
         var panel=t.transform.parent;
         if(!panel || (panel.name!="f2f intro panel" && panel.name!="epInfo Panel"))return;
+        FitWidthCanvas(t,"Canvas");
+    }
+    static void FitWidthCanvas(Component t,string canvasName){
         var scale=t.GetComponentInParent<CanvasScaler>();
-        if(!scale || scale.name!="Canvas" || scale.uiScaleMode!=CanvasScaler.ScaleMode.ScaleWithScreenSize ||
+        if(!scale || scale.name!=canvasName || scale.uiScaleMode!=CanvasScaler.ScaleMode.ScaleWithScreenSize ||
             scale.screenMatchMode!=CanvasScaler.ScreenMatchMode.MatchWidthOrHeight ||
             scale.referenceResolution!=new Vector2(800,600) || scale.matchWidthOrHeight!=0f)return;
         scale.referenceResolution=new Vector2(800,450);
@@ -173,10 +176,50 @@ public static class Chinese {
         if(local==null)source.fallbackFontAssetTable=local=new List<TMP_FontAsset>();
         if(!local.Contains(fallback))local.Insert(0,fallback);
     }
+#if EP2
+    static bool CoffeeButton(TMP_Text t) {
+        if(t.name!="CONSUME")return false;
+        var panel=t.transform.parent;
+        if(!panel || panel.name!="RIGHT PANEL")return false;
+        var canvas=panel.parent;
+        return canvas && canvas.name=="Vending Canvas [LOGIC]" && canvas.parent &&
+            canvas.parent.name=="Vending Machine Coffee UI";
+    }
+    static void FitCredits(TMP_Text t){
+        var group=t.transform.parent;
+        if(!group || (group.name!="music on radio" && group.name!="top donations by" &&
+            group.name!="special thanks" && group.name!="a game by rayll"))return;
+        if(!group.parent || group.parent.name!="Canvas")return;
+        var sc=group.parent.GetComponent<CanvasScaler>();
+        if(!sc)return;
+        // The original physical size scaler can quadruple text on high DPI systems.
+        if(sc.uiScaleMode==CanvasScaler.ScaleMode.ConstantPhysicalSize){
+            sc.referenceResolution=new Vector2(960f,540f);
+            sc.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+            sc.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        }
+        // Every credit card appears on its own. Preserve all names, lines and timing.
+        var box=t.rectTransform;
+        if(sc.uiScaleMode==CanvasScaler.ScaleMode.ScaleWithScreenSize &&
+           sc.referenceResolution==new Vector2(960f,540f) && box.anchorMin==box.anchorMax &&
+           box.anchorMin==new Vector2(.5f,.5f) && box.pivot==new Vector2(.5f,.5f)){
+            box.sizeDelta=new Vector2(840f,460f);
+        }
+    }
+#endif
     public static string Modern(TMP_Text t,string s) {
         string v=Map(s);
         if(Han(v) && t) {
             try {
+                // The intro, motel arrival and conclusion position groups from the bottom.
+                // Keep the entire sequence in one safe area, retaining all original pauses.
+                int scene=t.gameObject.scene.buildIndex;
+                if(scene>=1 && scene<=3 && t.transform.parent && t.transform.parent.name=="Intro Canvas")
+                    FitWidthCanvas(t,"Intro Canvas");
+#if EP2
+                if(scene==4)FitCredits(t);
+                if((scene==2 || scene==3) && v=="[使用]" && CoffeeButton(t))v="[喝下]";
+#endif
                 AddFallback();
                 PrependFallback(t.font);
                 if(v.IndexOf("<font=",StringComparison.OrdinalIgnoreCase)>=0){
@@ -215,6 +258,16 @@ public static class Chinese {
                 if(t.rectTransform.rect.width>900 && t.rectTransform.rect.height>=49 && t.rectTransform.rect.height<55 && t.fontSize>=30){
                     t.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,60f);
                 }
+#if EP2
+                // The network status has a 16.9-unit English box. Centre a complete
+                // CJK line on the original baseline area, without moving any icons.
+                if(v=="无服务" && t.name=="Text (TMP)" && t.transform.parent && t.transform.parent.name=="No Service"){
+                    var box=t.rectTransform;
+                    float lineHeight=Mathf.Ceil(t.fontSize*1.6f);
+                    if(box.rect.height>0f && box.rect.height<lineHeight && box.anchorMin.y==box.anchorMax.y)
+                        box.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,lineHeight);
+                }
+#endif
                 if(t.name=="Label" && v=="简体中文"){
                     var rect=t.rectTransform;
                     if(rect.sizeDelta.y<3f)rect.sizeDelta=new Vector2(rect.sizeDelta.x,3f);
