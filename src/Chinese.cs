@@ -157,6 +157,13 @@ public static class Chinese {
                 if(v.IndexOf("<font=",StringComparison.OrdinalIgnoreCase)>=0){
 #if EP2
                     PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/dogicapixelbold SDF"));
+                    if(t.name=="PRICE" && v.StartsWith("<font=Electronic Highway Sign SDF>",StringComparison.Ordinal)){
+                        // This line doubles as the machine's status display. Keep the
+                        // original centre and horizontal extent, allow one full CJK line.
+                        PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/Electronic Highway Sign SDF"));
+                        if(t.rectTransform.rect.height<32f)
+                            t.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,32f);
+                    }
                     PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/Inter-Medium SDF"));
 #else
                     PrependFallback(Resources.Load<TMP_FontAsset>("Fonts/Inter-Medium SDF"));
