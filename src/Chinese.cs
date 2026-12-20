@@ -195,6 +195,36 @@ public static class Chinese {
         if(kind==2 && v==prefix+"请取走商品"+end)return prefix+"请取饮品"+end;
         return v;
     }
+    // Only the dedicated dialogue overlay. Wide VHS colour tails obscure
+    // adjacent Chinese strokes; preserve the effect, the world and other UI.
+    static Camera tunedDialogue;
+    static void FitDialogueSignal(TMP_Text t){
+        if(t.name!="NPC Dialogue Head" && t.name!="Dialogue 1" &&
+           t.name!="Dialogue 2" && t.name!="Dialogue 3")return;
+        var canvas=t.canvas;
+        if(!canvas)return;
+        var cam=canvas.rootCanvas.worldCamera;
+        if(!cam || cam==tunedDialogue || cam.name!="DialogueCam" ||
+           cam.cullingMask!=(1<<5) || t.gameObject.layer!=5)return;
+        var panel=cam.transform.parent;
+        if(!panel || panel.name!="DialogueUI" || !panel.parent || panel.parent.name!="UI" ||
+           !t.transform.IsChildOf(panel))return;
+        // The game loads this assembly from its own scripts. Inspect only the
+        // optional effect's public controls, without creating a circular reference.
+        var effect=cam.GetComponent("postVHSPro") as Behaviour;
+        if(!effect || !effect.enabled)return;
+        var type=effect.GetType();
+        var bleed=type.GetField("bleedAmount");
+        var jitter=type.GetField("jitterHAmount");
+        if(bleed==null || jitter==null || bleed.FieldType!=typeof(float) || jitter.FieldType!=typeof(float)
+           || bleed.IsInitOnly || jitter.IsInitOnly || bleed.IsStatic || jitter.IsStatic)return;
+        // Respect non-stock settings. The component is local to this scene.
+        if((float)bleed.GetValue(effect)!=2f || (float)jitter.GetValue(effect)!=.5f)return;
+        bleed.SetValue(effect,.5f);
+        jitter.SetValue(effect,.125f);
+        tunedDialogue=cam;
+    }
+
     static void FitCredits(TMP_Text t){
         var group=t.transform.parent;
         if(!group || (group.name!="music on radio" && group.name!="top donations by" &&
@@ -309,6 +339,9 @@ public static class Chinese {
                     t.fontSizeMin=Math.Max(10f,t.fontSize*0.75f);
                     t.enableAutoSizing=true;
                 }
+#if EP2
+                if(scene>=1 && scene<=3)FitDialogueSignal(t);
+#endif
             } catch(Exception e){if(!failed)Debug.LogError("[FTF-ZH] TMP: "+e);failed=true;}
         }
         return v;
