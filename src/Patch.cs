@@ -84,6 +84,28 @@ class Patch {
            Check(n>0,"未找到汉化入口："+file);return n;
         }
     }
+    // Record a locale change before the tables and text controls refresh.
+    // This observes the existing notification, not dropdown label previews.
+    static void BindDisplayLanguage(ModuleDefinition m,TypeDefinition gate){
+        var settings=m.GetType("UnityEngine.Localization.Settings.LocalizationSettings");
+        var notify=Method(settings,"SendLocaleChangedEvents");
+        var locale=m.GetType("UnityEngine.Localization.Locale");
+        var identifier=m.GetType("UnityEngine.Localization.LocaleIdentifier");
+        var read=Method(locale,"get_Identifier");
+        var code=Method(identifier,"get_Code");
+        Check(!notify.IsStatic && notify.HasBody && notify.Parameters.Count==1 &&
+              notify.Parameters[0].ParameterType.FullName==locale.FullName &&
+              identifier.IsValueType && read.ReturnType.FullName==identifier.FullName &&
+              !read.IsStatic && !code.IsStatic && code.ReturnType.FullName=="System.String",
+              "语言通知接口与受支持版本不符。");
+        var id=new VariableDefinition(identifier);
+        notify.Body.Variables.Add(id);
+        var original=notify.Body.Instructions[0];
+        Prepend(notify,I.Create(OpCodes.Ldarg_1),I.Create(OpCodes.Brfalse,original),
+            I.Create(OpCodes.Ldarg_1),I.Create(OpCodes.Callvirt,read),
+            I.Create(OpCodes.Stloc,id),I.Create(OpCodes.Ldloca,id),I.Create(OpCodes.Call,code),
+            I.Create(OpCodes.Call,m.ImportReference(Method(gate,"Changed"))));
+    }
     static void Build(string f,string dest){
         // EP1: only replace the embedded fallback font payload. Keep every object offset intact.
         // EP2 already includes Noto Sans SC at a loadable resource path.
@@ -119,6 +141,7 @@ class Patch {
                           I.Create(OpCodes.Call,carry),I.Create(OpCodes.Stfld,skip));
                 }
             }else if(f==L){
+                BindDisplayLanguage(m,rt.GetType("Magius.DisplayLanguage"));
                 var getter=Method(m.GetType("UnityEngine.Localization.Tables.TableEntryData"),"get_Localized");
                 var end=getter.Body.Instructions.Last();
                 Check(end.OpCode==OpCodes.Ret,"本地化表格式变化。");
