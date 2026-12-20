@@ -227,6 +227,21 @@ public static class Chinese {
                 if(scene>=1 && scene<=3 && t.transform.parent && t.transform.parent.name=="Intro Canvas")
                     FitWidthCanvas(t,"Intro Canvas");
 #if EP2
+                // Keep the locale slot and the original selection behaviour. Only
+                // the former English option is no longer represented by its flag.
+                if(scene==0 && (t.name=="Label" || t.name=="Item Label")){
+                    var lang=t.GetComponentInParent<TMP_Dropdown>();
+                    if(lang && lang.name=="Language" && lang.options.Count>0 && lang.options[0].text=="English"){
+                        var first=lang.options[0];
+                        if(first.image && first.image.name.StartsWith("icons8-usa-",StringComparison.Ordinal))first.image=null;
+                        if(t.name=="Item Label"){
+                            var rt=t.rectTransform;
+                            float min=Mathf.Ceil(t.fontSize*1.65f);
+                            if(rt.rect.height<min)rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,min);
+                            t.alignment=TextAlignmentOptions.MidlineLeft;
+                        }
+                    }
+                }
                 if(scene==4)FitCredits(t);
                 if((scene==2 || scene==3) && v=="[使用]" && t.name=="CONSUME" && Vendor(t)==2)v="[喝下]";
                 if(scene>=1 && scene<=3)v=VendorStatus(t,v);
