@@ -180,6 +180,82 @@ public sealed partial class Clues
         Console.WriteLine("TEXT\t" + n + "\t" + bad);
         fails += bad;
     }
+    // Inject only an advance measurement, not a Unity font. Check both edges
+    // of the chat and repeat layout at a different canvas scale.
+    static void CheckWord()
+    {
+        int n = 0, bad = 0;
+        foreach (int scene in new[] { 1, 2, 3 })
+        foreach (string code in new[] { "en", "de", "pt", "es", "fr", "pt-br" })
+        foreach (bool sender in new[] { true, false })
+        foreach (string source in new[] { "discord", "Discord", "OK", "TV" })
+        {
+            Init(scene, true);
+            Pick(code);
+            var row = Child(null, sender ? "Sender1Lines (1)" : "Player1Line (5)");
+            ((RectTransform)row.transform).rect = new Rect { width = 335.53f, height = 36 };
+            var bubble = (RectTransform)Child(row, "Chat").transform;
+            bubble.anchorMin = new Vector2(sender ? 0 : 1, 0);
+            bubble.anchorMax = new Vector2(bubble.anchorMin.x, 1);
+            float start = sender ? 70.9276f : 71.6693f;
+            bubble.sizeDelta = new Vector2(start, 0);
+            bubble.anchoredPosition = new Vector2(sender ? 35.4688f : -35.8147f, 0);
+            float side = bubble.pivot.x - bubble.anchorMin.x;
+            float edge = bubble.anchoredPosition.x - side * start;
+            var text = Child(bubble.gameObject, "Text").AddComponent<Text>();
+            text.rectTransform.anchorMin = Vector2.zero;
+            text.rectTransform.anchorMax = new Vector2(1, 1);
+            text.rectTransform.sizeDelta = new Vector2(-24, 0);
+            var face = text.font = new Font();
+            text.fontSize = 13;
+            text.cachedTextGeneratorForLayout = new Generator {
+                Measure = word => word == "Discord" ? 47 * text.pixelsPerUnit : 0
+            };
+            bool en = code == "en";
+            string expected = en && source == "discord" ? "Discord" : source;
+            bool grow = en && expected == "Discord" && sender && scene >= 2;
+            foreach (float scale in new[] { 1f, 2f, .75f })
+            {
+                text.pixelsPerUnit = scale;
+                text.text = Chinese.Legacy(text, source);
+                float leftOrRight = bubble.anchoredPosition.x - side * bubble.sizeDelta.x;
+                if (text.text != expected || text.font != face || text.fontSize != 13 ||
+                    Math.Abs(bubble.sizeDelta.x - (grow ? 76f : start)) > .001f ||
+                    Math.Abs(leftOrRight - edge) > .001f || bubble.anchoredPosition.y != 0 ||
+                    bubble.sizeDelta.y != 0 || text.resizeTextForBestFit)
+                    bad++;
+                n++;
+            }
+        }
+        Pick("en");
+        Console.WriteLine("WORD-FIT\t" + n + "\t" + bad);
+        fails += bad;
+    }
+    static void CheckNotice()
+    {
+        int n = 0, bad = 0;
+        Init(2, true);
+        var flyer = Prop(null, "flyer", "Not approved for occupacy");
+        Aim(flyer, 1f);
+        string text = Read(Physics.next);
+        foreach (int w in new[] { 640, 568, 512, 480, 640 })
+        {
+            Screen.width = w;
+            Screen.height = w == 640 ? 480 : 360;
+            current.Present(text);
+            var front = current.label;
+            float plateWidth = current.plate.rectTransform.sizeDelta.x;
+            if (front.fontSize != 15 || front.text != text ||
+                front.rectTransform.sizeDelta.x < 29 * front.fontSize ||
+                plateWidth > w - 2 * front.fontSize || plateWidth < front.rectTransform.sizeDelta.x)
+                bad++;
+            n++;
+        }
+        Screen.width = 1600;
+        Screen.height = 900;
+        Console.WriteLine("NOTICE-FIT\t" + n + "\t" + bad);
+        fails += bad;
+    }
     public static int RunSuite()
     {
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
@@ -193,6 +269,8 @@ public sealed partial class Clues
         Machines();
         SwitchClues();
         LegacyAndDialog();
+        CheckWord();
+        CheckNotice();
         if (count != 249)
             throw new Exception("Test count changed");
         Console.WriteLine("TOTAL-FAIL\t" + fails);

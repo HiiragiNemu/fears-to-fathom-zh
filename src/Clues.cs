@@ -174,6 +174,11 @@ public sealed partial class Clues : MonoBehaviour {
         lastWidth=Screen.width;lastHeight=Screen.height;
         int size=Mathf.Clamp(Mathf.RoundToInt(lastHeight/42f),15,52);
         float width=Mathf.Min(lastWidth*.76f,size*(text.Length>24?29:Mathf.Max(6,text.Length+2)));
+        // The notice breaks at a clause after 29 full-width characters.
+        // On small windows keep that whole clause if a 1-em margin fits
+        // on both sides of the backing. Do not shrink the 15 px minimum.
+        if(text.Length>24 && text.IndexOf('\n')>=0 && width<size*29 && lastWidth>=size*32)
+            width=size*29;
         label.fontSize=size;
         label.rectTransform.sizeDelta=new Vector2(width,size*2);
         label.text=text;

@@ -431,9 +431,12 @@ public struct Settings
 }
 public class Generator
 {
+    public Func<string, float> Measure;
     public float GetPreferredWidth(string t, Settings s)
     {
-        throw new NotSupportedException();
+        if (Measure == null)
+            throw new NotSupportedException();
+        return Measure(t);
     }
 }
 public class Text : Image

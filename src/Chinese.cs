@@ -109,6 +109,10 @@ public static class Chinese {
         var width=t.cachedTextGeneratorForLayout.GetPreferredWidth(text.TrimEnd(),settings)/Math.Max(0.1f,t.pixelsPerUnit);
         float pad=Math.Max(0,-t.rectTransform.sizeDelta.x);
         float w=Mathf.Clamp(Mathf.Ceil(width)+pad+5,48f,Math.Max(70f,((RectTransform)bubble.parent).rect.width*.9f));
+#if EP2
+        // Keep a wider existing bubble. Never move a right-aligned reply.
+        if(text=="Discord" && (bubble.anchorMin.x!=0f || w<=bubble.sizeDelta.x))return;
+#endif
         var pos=bubble.anchoredPosition;
         pos.x+=(bubble.pivot.x-bubble.anchorMin.x)*(w-bubble.sizeDelta.x);
         bubble.sizeDelta=new Vector2(w,bubble.sizeDelta.y);
@@ -135,6 +139,12 @@ public static class Chinese {
 #if EP2
         if(t && Application.isPlaying)Clues.Attach();
         if(!DisplayLanguage.Enabled)return s;
+        // Aydan’s incoming message has 46.93 units for a 47-unit word in
+        // the two motel scenes. Keep the platform name and existing face.
+        if(t && v=="Discord" && (t.gameObject.scene.buildIndex==2 || t.gameObject.scene.buildIndex==3)){
+            try{FitBubble(t,v);}
+            catch(Exception e){if(!failed)Debug.LogError("[FTF-ZH] chat: "+e);failed=true;}
+        }
 #endif
         if(Han(v) && t){
             try {
