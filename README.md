@@ -4,10 +4,12 @@
 
 | 故事 | 适配基线 | 状态 |
 |---|---|---|
-| 01 · 独自在家 / Home Alone | 1671340 · 12639265 | 翻译与排版测试中 |
-| 02 · 诺伍德搭车惊魂 / Norwood Hitchhike | 1763050 · 11738415 | 翻译与排版测试中 |
+| 01 · 独自在家 / Home Alone | 1671340 · 12639265 | 预览版 · 全流程待验 |
+| 02 · 诺伍德搭车惊魂 / Norwood Hitchhike | 1763050 · 11738415 | 预览版 · 全流程待验 |
 | 03 · 卡森宅邸 / Carson House | 2120900 | 待取得本地版本 |
 | 05 · 伍德伯里度假屋 / Woodbury Getaway | 2961530 | 待取得本地版本 |
+
+**[安装、校验和还原](docs/GUIDE.md) · [本地构建](docs/BUILD.md) · [测试范围](docs/QA.md)**
 
 **请从 [Releases](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases) 查找经过说明的版本。** 仓库源码压缩包不是安装包。没有列出对应版本时，请勿强行安装。
 

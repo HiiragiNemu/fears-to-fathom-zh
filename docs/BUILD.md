@@ -1,0 +1,24 @@
+# 构建与验证
+
+补丁用 .NET Framework 4.x 的编译器和 Mono.Cecil 0.11.6 在用户电脑上处理与支持版本匹配的本机文件。游戏资产、引擎库和完整英文文本都不在仓库中。每张 TSV 保存 UTF-8 原文的 SHA-256、Tab 和对应的简体中文，回车和换行以字面量 \r 和 \n 表示。不要按表格行号匹配。修订时使用相同键和原有富文本标记。
+
+## Windows x64
+
+需要安装两集对应版本的 Steam 游戏、Windows PowerShell 或 PowerShell 7、Python 3 和 fontTools。准备 [Mono.Cecil 0.11.6](https://www.nuget.org/packages/Mono.Cecil/0.11.6) 的 net40 DLL 和原始许可证，以及 [Google Fonts 的 Noto Sans SC 可变字体](https://github.com/google/fonts/tree/main/ofl/notosanssc)。字体文件的 SHA-256 固定在 prepare.py，导出静态字重 500 的字体子集 MagiusSC，遵循 SIL OFL 1.1（见 OFL.txt）。第二集直接使用玩家安装包中已有的 Noto Sans SC。
+
+在仓库根目录执行以下命令，把本机文件放到相应路径或调整参数：
+
+```powershell
+python src/prepare.py --font .\NotoSC.ttf
+.\src\compile.ps1 -Library 'C:\Program Files (x86)\Steam\steamapps\common' -Cecil 'C:\deps\lib\net40\Mono.Cecil.dll' -License 'C:\deps\LICENSE.txt'
+.\src\package.ps1 -Version '0.1.0-local'
+```
+
+用非生产副本依次运行 `FTF-ZH.exe check "游戏目录"`、`Install.cmd "游戏目录"`、`Verify.cmd "游戏目录"`、`Restore.cmd "游戏目录"`，再做一次原版 check。每条命令退出码应为 0。文件哈希不匹配时必须中止，不能靠重写哈希白名单强行兼容。
+
+## 实现
+
+- 两集：在本地 Unity UI 的 Text 和 TextMeshPro 文本写入及启用时查表。保留场景对象名、资源键、存档键和剧情分支。中英文等宽不是默认假设，聊天气泡保留发送方向、按字宽重排。
+- 第一集：在校验过的 resources.assets 的后备字体数据区填入字体子集，不改资源对象偏移。剧情逐字显示使用独立的中文主字形图集，避免新增 TMP 子网格被游戏当成下一句剧情。
+- 第二集：在 Unity Localization 的显示值读取处匹配，避免用过期的场景占位文字猜测剧情。末段只在原游戏实际播放喊声后触发对应字幕；旅馆告示和药瓶用视线判定，不替换整张原图。
+- 安装前检查基线、有变更的原文件先备份，写入时生成本机安装记录。恢复前核对备份和当前文件，避免覆盖未知的变化。发行包只允许列出 package.ps1 指定的文件。

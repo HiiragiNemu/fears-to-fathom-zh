@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using UnityEngine.TextCore.LowLevel;
+
+namespace Magius {
+public static class Chinese {
+    static readonly Dictionary<string,string> data = new Dictionary<string,string>(StringComparer.Ordinal);
+    static readonly Dictionary<string,string> cache = new Dictionary<string,string>(StringComparer.Ordinal);
+
+    static Font face;
+    static TMP_FontAsset fallback;
+    static bool creating;
+    static bool failed;
+    static Chinese() {
+        try {
+            using(var stream=typeof(Chinese).Assembly.GetManifestResourceStream("zh.tsv"))
+            using(var reader=new StreamReader(stream,Encoding.UTF8)){
+                string line;
+                while((line=reader.ReadLine())!=null) {
+                    int tab=line.IndexOf('\t');
+                    if(tab==64)data.Add(line.Substring(0,tab),line.Substring(tab+1).Replace("\\r","\r").Replace("\\n","\n"));
+                }
+            }
+        } catch(Exception e) { Debug.LogError("[FTF-ZH] dictionary: "+e); }
+    }
+    static string Lookup(string s) {
+        if(string.IsNullOrEmpty(s))return s;
+        string v;
+        lock(cache){
+            if(cache.TryGetValue(s,out v))return v;
+            using(var h=new SHA256Managed()){
+                var k=BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(s))).Replace("-","").ToLowerInvariant();
+                if(!data.TryGetValue(k,out v))v=s;
+            }
+            if(cache.Count<4096)cache[s]=v;
+            return v;
+        }
+    }
+    static bool Han(string s) {
+        if(s!=null)foreach(char c in s)if(c>='\u3000' && c<='\u9fff' || c>='\uff01' && c<='\uff60')return true;
+        return false;
+    }
+    public static string Map(string s) {
+        if(string.IsNullOrEmpty(s))return s;
+        string v=Lookup(s);
+        if(v!=s || Han(s))return v;
+        string core=s.Trim();
+        if(core.Length==0)return s;
+        if(core.Length!=s.Length && (v=Lookup(core))!=core)return s.Replace(core,v);
+        // Keep the original display markup around dynamic items and speaker labels.
+        if(core[0]=='<' && core.IndexOf('>')>0){
+            int start=0,end=core.Length;
+            while(start<end && core[start]=='<'){
+                int p=core.IndexOf('>',start);if(p<0)break;start=p+1;
+            }
+            while(end>start && core[end-1]=='>'){
+                int p=core.LastIndexOf('<',end-1);if(p<start)break;end=p;
+            }
+            if(end>start){
+                string part=core.Substring(start,end-start);
+                v=Lookup(part);
+                if(v!=part)return s.Substring(0,s.IndexOf(core,StringComparison.Ordinal)+start)+v+s.Substring(s.IndexOf(core,StringComparison.Ordinal)+end);
+            }
+        }
+        return s;
+    }
+    internal static Font Face() {
+        if(!face) {
+#if EP2
+            face=Resources.Load<Font>("Fonts & Materials/Chinese/NotoSansSC-Regular");
+#else
+            var packed=Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF - Fallback");
+            if(packed)face=packed.sourceFontFile;
+#endif
+            if(!face || !face.HasCharacter('家'))
+                face=Font.CreateDynamicFontFromOSFont(new string[]{"Microsoft YaHei","SimHei","SimSun"},32);
+
+            Debug.Log("[FTF-ZH] uGUI font="+face.name+" glyph="+face.HasCharacter('家')+" entries="+data.Count);
+        }
+        return face;
+    }
+    static void FitBubble(Text t,string text){
+        RectTransform bubble=t.rectTransform.parent as RectTransform;
+        if(!bubble || bubble.name!="Chat" || bubble.anchorMin.x!=bubble.anchorMax.x)return;
+        if(!bubble.parent || (bubble.anchorMin.x!=0f && bubble.anchorMin.x!=1f))return;
+        if(t.rectTransform.anchorMin.x!=0f || t.rectTransform.anchorMax.x!=1f)return;
+        var settings=t.GetGenerationSettings(Vector2.zero);
+        settings.resizeTextForBestFit=false;
+        var width=t.cachedTextGeneratorForLayout.GetPreferredWidth(text.TrimEnd(),settings)/Math.Max(0.1f,t.pixelsPerUnit);
+        float pad=Math.Max(0,-t.rectTransform.sizeDelta.x);
+        float w=Mathf.Clamp(Mathf.Ceil(width)+pad+5,48f,Math.Max(70f,((RectTransform)bubble.parent).rect.width*.9f));
+        var pos=bubble.anchoredPosition;
+        pos.x+=(bubble.pivot.x-bubble.anchorMin.x)*(w-bubble.sizeDelta.x);
+        bubble.sizeDelta=new Vector2(w,bubble.sizeDelta.y);
+        bubble.anchoredPosition=pos;
+    }
+    public static string Legacy(Text t,string s) {
+        string v=Map(s);
+#if EP2
+        if(t && Application.isPlaying)Clues.Attach();
+#endif
+        if(Han(v) && t){
+            try {
+                Font f=Face();
+                if(t.font!=f)t.font=f;
+                FitBubble(t,v);
+                if(!t.resizeTextForBestFit && t.fontSize>=12 && t.verticalOverflow==VerticalWrapMode.Truncate) {
+                    t.resizeTextMaxSize=t.fontSize;
+                    t.resizeTextMinSize=Math.Max(10,t.fontSize*3/4);
+                    t.resizeTextForBestFit=true;
+                }
+            }catch(Exception e){if(!failed)Debug.LogError("[FTF-ZH] UI: "+e);failed=true;}
+        }
+        return v;
+    }
+    static void AddFallback() {
+        if(creating)return;
+        creating=true;
+        try {
+            if(!fallback){
+                var font=Face();
+                if(!font)return;
+                fallback=TMP_FontAsset.CreateFontAsset(font,52,6,GlyphRenderMode.SDFAA,2048,2048,AtlasPopulationMode.Dynamic
+#if EP2
+                ,true
+#endif
+                );
+                if(!fallback)throw new Exception("TMP font not created");
+                fallback.name="MagiusSC SDF";
+                fallback.hideFlags=HideFlags.HideAndDontSave;
+                fallback.material.hideFlags=HideFlags.HideAndDontSave;
+                fallback.atlasTexture.hideFlags=HideFlags.HideAndDontSave;
+                Debug.Log("[FTF-ZH] TMP font="+fallback.name+" (dynamic)");
+            }
+            var list=TMP_Settings.fallbackFontAssets;
+            if(list!=null && !list.Contains(fallback))list.Insert(0,fallback);
+        }finally{creating=false;}
+    }
+    static void PrependFallback(TMP_FontAsset source){
+        if(!source || !fallback || source==fallback)return;
+        var local=source.fallbackFontAssetTable;
+        if(local==null)source.fallbackFontAssetTable=local=new List<TMP_FontAsset>();
+        if(!local.Contains(fallback))local.Insert(0,fallback);
+    }
+    public static string Modern(TMP_Text t,string s) {
+        string v=Map(s);
+        if(Han(v) && t) {
+            try {
+                AddFallback();
+                PrependFallback(t.font);
+                if(v.IndexOf("<font=",StringComparison.OrdinalIgnoreCase)>=0){
+#if EP2
+                    PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/dogicapixelbold SDF"));
+                    PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/Inter-Medium SDF"));
+#else
+                    PrependFallback(Resources.Load<TMP_FontAsset>("Fonts/Inter-Medium SDF"));
+#endif
+                }
+                // The intro walks transform children as subtitle links. A TMP fallback submesh
+                // would be mistaken for another line. Use a single atlas for the entire cue.
+                if(fallback && t.font!=fallback && v.IndexOf("<font=",StringComparison.OrdinalIgnoreCase)<0){
+                    t.font=fallback;
+                    t.fontSharedMaterial=fallback.material;
+                }
+                if(t.rectTransform.rect.width>900 && t.rectTransform.rect.height>=49 && t.rectTransform.rect.height<55 && t.fontSize>=30){
+                    t.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,60f);
+                }
+                if(t.name=="Label" && v=="简体中文"){
+                    var rect=t.rectTransform;
+                    if(rect.sizeDelta.y<3f)rect.sizeDelta=new Vector2(rect.sizeDelta.x,3f);
+                    t.alignment=TextAlignmentOptions.MidlineLeft;
+                }
+                if(t.overflowMode==TextOverflowModes.Truncate && !t.enableAutoSizing && t.fontSize>=12) {
+                    t.fontSizeMax=t.fontSize;
+                    t.fontSizeMin=Math.Max(10f,t.fontSize*0.75f);
+                    t.enableAutoSizing=true;
+                }
+            } catch(Exception e){if(!failed)Debug.LogError("[FTF-ZH] TMP: "+e);failed=true;}
+        }
+        return v;
+    }
+}
+}
