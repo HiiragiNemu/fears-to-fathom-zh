@@ -7,6 +7,9 @@ public sealed class Clues : MonoBehaviour {
     static Clues current;
     static float helloUntil;
     float nextProbe;
+    GameObject dialogueRoot;
+    int helloScene=-1;
+    bool upper;
     string note;
     const string PetFood="PATPAT 狗粮（20 公斤）";
     float petFoodSince=-1f;
@@ -23,6 +26,17 @@ public sealed class Clues : MonoBehaviour {
     // Called after the game actually plays a voice clip. Never predict a story event.
     public static void Hello(){
         Attach();
+        // The last greeting can still be readable when the player opens the
+        // reply menu. Locate its root even while inactive, once per scene.
+        var scene=SceneManager.GetActiveScene();
+        current.helloScene=scene.handle;
+        if(!current.dialogueRoot && scene.isLoaded){
+            foreach(var root in scene.GetRootGameObjects()){
+                if(root.name!="UI")continue;
+                var panel=root.transform.Find("DialogueUI");
+                if(panel){current.dialogueRoot=panel.gameObject;break;}
+            }
+        }
         helloUntil=Time.unscaledTime+1.35f;
     }
     static string Read(RaycastHit hit){
@@ -103,6 +117,13 @@ public sealed class Clues : MonoBehaviour {
         }
         if(!overlay)CreatePanel();
         if(!overlay.enabled)overlay.enabled=true;
+        bool above=text=="喂……？" && dialogueRoot && dialogueRoot.activeInHierarchy;
+        if(above!=upper){
+            upper=above;
+            var anchor=new Vector2(.5f,above ? .78f : .215f);
+            plate.rectTransform.anchorMin=plate.rectTransform.anchorMax=anchor;
+            plate.rectTransform.anchoredPosition=Vector2.zero;
+        }
         if(text==label.text && Screen.width==lastWidth && Screen.height==lastHeight)return;
         lastWidth=Screen.width;lastHeight=Screen.height;
         int size=Mathf.Clamp(Mathf.RoundToInt(lastHeight/42f),15,52);
@@ -117,7 +138,8 @@ public sealed class Clues : MonoBehaviour {
     void LateUpdate(){
         int scene=SceneManager.GetActiveScene().buildIndex;
         if(scene<1 || scene>3 || Time.timeScale<=0 || (scene==1 && Cursor.visible)){Present(null);return;}
-        Present(Time.unscaledTime<helloUntil?"喂……？":note);
+        bool voice=Time.unscaledTime<helloUntil && SceneManager.GetActiveScene().handle==helloScene;
+        Present(voice?"喂……？":note);
     }
     void OnDestroy(){
         if(overlay)Destroy(overlay.gameObject);

@@ -177,13 +177,23 @@ public static class Chinese {
         if(!local.Contains(fallback))local.Insert(0,fallback);
     }
 #if EP2
-    static bool CoffeeButton(TMP_Text t) {
-        if(t.name!="CONSUME")return false;
+    static int Vendor(TMP_Text t) {
         var panel=t.transform.parent;
-        if(!panel || panel.name!="RIGHT PANEL")return false;
+        if(!panel || panel.name!="RIGHT PANEL")return 0;
         var canvas=panel.parent;
-        return canvas && canvas.name=="Vending Canvas [LOGIC]" && canvas.parent &&
-            canvas.parent.name=="Vending Machine Coffee UI";
+        if(!canvas || canvas.name!="Vending Canvas [LOGIC]" || !canvas.parent)return 0;
+        var machine=canvas.parent.name;
+        return machine=="Vending Machine Coffee UI"?2:machine=="Vending Machine UI"?1:0;
+    }
+    static string VendorStatus(TMP_Text t,string v){
+        const string prefix="<font=Electronic Highway Sign SDF><mark=#00000090>", end="</mark>";
+        if(t.name!="PRICE" || !v.StartsWith(prefix,StringComparison.Ordinal))return v;
+        int kind=Vendor(t);
+        if(kind==0)return v;
+        if(v==prefix+"处理中……"+end)
+            return prefix+(kind==2?"正在制作……":"正在出货……")+end;
+        if(kind==2 && v==prefix+"请取走商品"+end)return prefix+"请取饮品"+end;
+        return v;
     }
     static void FitCredits(TMP_Text t){
         var group=t.transform.parent;
@@ -218,7 +228,8 @@ public static class Chinese {
                     FitWidthCanvas(t,"Intro Canvas");
 #if EP2
                 if(scene==4)FitCredits(t);
-                if((scene==2 || scene==3) && v=="[使用]" && CoffeeButton(t))v="[喝下]";
+                if((scene==2 || scene==3) && v=="[使用]" && t.name=="CONSUME" && Vendor(t)==2)v="[喝下]";
+                if(scene>=1 && scene<=3)v=VendorStatus(t,v);
 #endif
                 AddFallback();
                 PrependFallback(t.font);
@@ -238,11 +249,16 @@ public static class Chinese {
                         }
                     }
                     if(t.name=="PRICE" && v.StartsWith("<font=Electronic Highway Sign SDF>",StringComparison.Ordinal)){
-                        // This line doubles as the machine's status display. Keep the
-                        // original centre and horizontal extent, allow one full CJK line.
+                        // Grow down, not around the centre: this top-aligned label
+                        // switches from prices to Chinese status and back to prices.
                         PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/Electronic Highway Sign SDF"));
-                        if(t.rectTransform.rect.height<32f)
-                            t.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,32f);
+                        var r=t.rectTransform;
+                        float oldHeight=r.rect.height;
+                        if(oldHeight>0 && oldHeight<32f){
+                            bool top=Vendor(t)!=0 && t.alignment==TextAlignmentOptions.TopLeft && r.anchorMin.y==r.anchorMax.y;
+                            r.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,32f);
+                            if(top)r.anchoredPosition-=Vector2.up*((1f-r.pivot.y)*(32f-oldHeight)*r.localScale.y);
+                        }
                     }
                     PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/Inter-Medium SDF"));
 #else
