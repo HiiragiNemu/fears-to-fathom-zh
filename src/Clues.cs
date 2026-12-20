@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 namespace Magius {
-public sealed class Clues : MonoBehaviour {
+public sealed partial class Clues : MonoBehaviour {
     static Clues current;
     static float helloUntil;
     float nextProbe;
     GameObject dialogueRoot;
     int helloScene=-1;
-    bool upper;
+    bool upper,lower;
     string note;
     const string PetFood="PATPAT 狗粮（20 公斤）";
     float petFoodSince=-1f;
@@ -66,9 +66,9 @@ public sealed class Clues : MonoBehaviour {
     void Update(){
         if(Time.unscaledTime<nextProbe)return;
         nextProbe=Time.unscaledTime+.09f;
-        note=null;
+        note=null;tvNote=false;
         int scene=SceneManager.GetActiveScene().buildIndex;
-        if(scene<1 || scene>3 || Time.timeScale<=0 || Cursor.visible){petFoodSince=-1f;return;}
+        if(scene<1 || scene>3 || Time.timeScale<=0 || Cursor.visible){petFoodSince=-1f;watching=-1f;return;}
         if(!eyes || !eyes.isActiveAndEnabled) {
             eyes=Camera.main;
             if(!eyes)foreach(var c in Camera.allCameras)if(!c.targetTexture && (c.cullingMask&1)!=0){eyes=c;break;}
@@ -78,11 +78,16 @@ public sealed class Clues : MonoBehaviour {
         if(petFoodSince<0f)petFoodSince=Time.unscaledTime;
         if(Time.unscaledTime-petFoodSince<.35f)note=null;
     }
-    static string Look(Camera view){
-        if(!view)return null;
+    string Look(Camera view){
+        if(!view){watching=-1f;return null;}
         RaycastHit hit;
         var ray=view.ViewportPointToRay(new Vector3(.5f,.5f,0));
-        return Physics.Raycast(ray,out hit,1.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)?Read(hit):null;
+        if(!Physics.Raycast(ray,out hit,view.gameObject.scene.buildIndex>=2?TelevisionReach:1.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)){
+            watching=-1f;return null;
+        }
+        if(hit.collider.gameObject.scene.buildIndex>=2 && hit.collider.name=="TV_static_mesh")return Watch(hit,ray);
+        watching=-1f;
+        return hit.distance<=1.8f?Read(hit):null;
     }
     void CreatePanel(){
         // An independent screen-space canvas keeps the original game UI hierarchy
@@ -118,9 +123,12 @@ public sealed class Clues : MonoBehaviour {
         if(!overlay)CreatePanel();
         if(!overlay.enabled)overlay.enabled=true;
         bool above=text=="喂……？" && dialogueRoot && dialogueRoot.activeInHierarchy;
-        if(above!=upper){
+        bool below=tvNote && text==note;
+        if(above!=upper || below!=lower){
+            lower=below;
+            label.color=below?new Color(.97f,.96f,.9f,1f):new Color(1f,.92f,.59f,1f);
             upper=above;
-            var anchor=new Vector2(.5f,above ? .78f : .215f);
+            var anchor=new Vector2(.5f,above ? .78f : below ? .115f : .215f);
             plate.rectTransform.anchorMin=plate.rectTransform.anchorMax=anchor;
             plate.rectTransform.anchoredPosition=Vector2.zero;
         }
@@ -139,6 +147,13 @@ public sealed class Clues : MonoBehaviour {
         int scene=SceneManager.GetActiveScene().buildIndex;
         if(scene<1 || scene>3 || Time.timeScale<=0 || (scene==1 && Cursor.visible)){Present(null);return;}
         bool voice=Time.unscaledTime<helloUntil && SceneManager.GetActiveScene().handle==helloScene;
+        // On a cut or a glance away, don't wait for the next physical probe.
+        if(tvNote){
+            if(!eyes || !eyes.isActiveAndEnabled || !Quiet() || !Playing() ||
+                !television.bounds.IntersectRay(eyes.ViewportPointToRay(new Vector3(.5f,.5f,0)))){
+                tvNote=false;note=null;watching=-1f;
+            }else note=AtTime(programme.time);
+        }
         Present(voice?"喂……？":note);
     }
     void OnDestroy(){

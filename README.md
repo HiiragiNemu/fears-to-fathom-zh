@@ -13,7 +13,7 @@
 
 **请从 [Releases](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases) 查找经过说明的版本。** 仓库源码压缩包不是安装包。没有列出对应版本时，请勿强行安装。
 
-**[下载第八版预览补丁](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.8)**：两集共用一个 ZIP。修正拿取物品时的操作提示，明确第二集的行李放置位置，减轻中文对白和选项的横向重影。
+**[下载第九版预览补丁](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.9)**：第二集旅馆里的电视有了中文字幕，躺在床上也能看。转头、看手机或进入对话时，字幕会收起。两集共用一个 ZIP；已安装第八版的玩家只需更新第二集。
 
 **升级**：退出游戏，用旧版的 Restore.cmd 还原需要升级的分集，再用本版的 Install.cmd 安装对应分集。不要覆盖旧版或删除备份。
 
