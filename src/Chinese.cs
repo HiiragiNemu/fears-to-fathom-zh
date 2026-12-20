@@ -46,6 +46,17 @@ public static class Chinese {
         if(s!=null)foreach(char c in s)if(c>='\u3000' && c<='\u9fff' || c>='\uff01' && c<='\uff60')return true;
         return false;
     }
+#if EP2
+    // A skip at either of the last two glyphs is left pending by the original
+    // typewriter. Do not spend that previous click on a new Chinese NPC line.
+    public static bool CarrySkip(bool pending, bool revealing, string line) {
+        if(!pending || revealing || string.IsNullOrEmpty(line))return pending;
+        const string prefix="<font=dogicapixelbold SDF><mark=#00000090>", suffix="</mark>";
+        if(!line.StartsWith(prefix,StringComparison.Ordinal) || !line.EndsWith(suffix,StringComparison.Ordinal))return pending;
+        string body=line.Substring(prefix.Length,line.Length-prefix.Length-suffix.Length);
+        return !(Han(body) && data.ContainsValue(body));
+    }
+#endif
     public static string Map(string s) {
         if(string.IsNullOrEmpty(s))return s;
         string v=Lookup(s);
@@ -171,16 +182,16 @@ public static class Chinese {
                 if(v.IndexOf("<font=",StringComparison.OrdinalIgnoreCase)>=0){
 #if EP2
                     PrependFallback(Resources.Load<TMP_FontAsset>("Fonts & Materials/dogicapixelbold SDF"));
-                    // This bottom-aligned speaker label has a one-line English rect. Grow
-                    // upwards only, keeping the baseline and the three choices below it fixed.
+                    // The speaker label is flipped relative to its layout parent.
+                    // Preserve the actual lower edge, not the parent's positive Y.
                     if(t.name=="NPC Dialogue Head" && t.alignment==TextAlignmentOptions.BottomLeft){
                         RectTransform r=t.rectTransform;
                         float oldHeight=r.rect.height;
                         float target=Mathf.Ceil(t.fontSize*5.25f);
                         if(oldHeight>0 && oldHeight<target && r.anchorMin.y==r.anchorMax.y){
-                            var pos=r.anchoredPosition;
+                            var shift=r.localRotation*(Vector3.up*(r.localScale.y*(target-oldHeight)*r.pivot.y));
                             r.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,target);
-                            r.anchoredPosition=pos+new Vector2(0f,(target-oldHeight)*r.pivot.y);
+                            r.anchoredPosition+=new Vector2(shift.x,shift.y);
                         }
                     }
                     if(t.name=="PRICE" && v.StartsWith("<font=Electronic Highway Sign SDF>",StringComparison.Ordinal)){

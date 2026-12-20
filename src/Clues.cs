@@ -34,7 +34,8 @@ public sealed class Clues : MonoBehaviour {
             if(n.StartsWith("flyer ripped")) return "禁止入住\n……须取得使用许可证……严禁揭除……违者依法追究。";
             return "禁止入住\n本建筑及其任何部分，未经诺伍德市公共工程局核发使用许可证，任何个人或单位均不得使用。严禁揭除此告示，违者依法追究。";
         }
-        if(mat.StartsWith("Pills") && hit.distance<1.1f)return "药瓶标签　氢可酮／对乙酰氨基酚";
+        // Allow a normal standing view into the drawer; still require a direct first hit.
+        if(mat.StartsWith("Pills") && hit.distance<1.35f)return "药瓶标签　氢可酮／对乙酰氨基酚";
         return null;
     }
     void Update(){

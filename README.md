@@ -13,6 +13,8 @@
 
 **请从 [Releases](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases) 查找经过说明的版本。** 仓库源码压缩包不是安装包。没有列出对应版本时，请勿强行安装。
 
+**使用第二集 preview.3 的玩家请升级到 preview.4**：第三版中，NPC 台词可能和回复选项叠在一起。退出游戏，用原包的 Restore.cmd 还原第二集，再用第四版的 Install.cmd 安装。第一集无需重装。
+
 ## 翻译原则
 
 - 先看场景，再译台词。短信里的人有不同的口气；旁白像当事人在回忆，不替玩家提前揭底。

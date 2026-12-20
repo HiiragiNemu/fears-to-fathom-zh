@@ -106,6 +106,18 @@ class Patch {
                 Check(calls.Length==3 && calls[2].Offset==0xdd,"末段语音事件已变更。");
                 var notify=m.ImportReference(Method(rt.GetType("Magius.Clues"),"Hello"));
                 cue.Body.GetILProcessor().InsertAfter(calls[2],I.Create(OpCodes.Call,notify));
+                var writer=m.GetType("dialogueType");
+                var starts=writer.Methods.Where(x=>x.Name=="StartTyping" && x.HasBody && x.Parameters.Count>0 &&
+                    x.Parameters[0].ParameterType.FullName=="System.String").ToArray();
+                Check(starts.Length==2,"对白的逐字显示接口已变更。");
+                var skip=writer.Fields.Single(x=>x.Name=="breakTyping" && x.FieldType.FullName=="System.Boolean");
+                var active=writer.Fields.Single(x=>x.Name=="isRevealing" && x.FieldType.FullName=="System.Boolean");
+                var carry=m.ImportReference(Method(lib,"CarrySkip"));
+                foreach(var start in starts) {
+                    Prepend(start,I.Create(OpCodes.Ldarg_0),I.Create(OpCodes.Ldarg_0),I.Create(OpCodes.Ldfld,skip),
+                          I.Create(OpCodes.Ldarg_0),I.Create(OpCodes.Ldfld,active),I.Create(OpCodes.Ldarg_1),
+                          I.Create(OpCodes.Call,carry),I.Create(OpCodes.Stfld,skip));
+                }
             }else if(f==L){
                 var getter=Method(m.GetType("UnityEngine.Localization.Tables.TableEntryData"),"get_Localized");
                 var end=getter.Body.Instructions.Last();
