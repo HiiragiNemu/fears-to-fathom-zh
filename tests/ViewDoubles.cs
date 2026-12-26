@@ -78,10 +78,20 @@ public class Transform : Component
         return false;
     }
     Dictionary<string, Transform> nodes = new Dictionary<string, Transform>();
+    List<Transform> children = new List<Transform>();
+    public int childCount { get { return children.Count; } }
+    public Transform GetChild(int index){return children[index];}
     public void SetParent(Transform root, bool world = false)
     {
+        if(parent){
+            parent.children.Remove(this);
+            parent.nodes.Remove(name);
+        }
         parent = root;
-        root.nodes[name] = this;
+        if(root){
+            root.children.Add(this);
+            root.nodes[name] = this;
+        }
     }
     public Transform Find(string path)
     {
@@ -123,6 +133,7 @@ public class GameObject : Object
 {
     public string name;
     public int layer;
+    public string tag="Untagged";
     public bool activeInHierarchy = true;
     public SceneManagement.Scene scene = SceneManagement.SceneManager.GetActiveScene();
     public Transform transform;
@@ -612,7 +623,7 @@ public class CanvasRenderer : Component
     public float alpha;
     public float GetAlpha(){return alpha;}
 }
-public class BoxCollider : Collider {}
+public class BoxCollider : Collider {public bool enabled=true;}
 public class AudioClip : Object
 {
     public string name="TV Sound";

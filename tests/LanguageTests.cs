@@ -278,6 +278,7 @@ public sealed partial class Clues
         CheckReentry();
         CheckCuts();
         CheckWorldSigns();
+        CarryingHints();
         Console.WriteLine("TOTAL-FAIL\t" + fails);
         return fails == 0 ? 0 : 1;
     }

@@ -270,6 +270,35 @@ public static partial class Chinese {
         }
     }
 #endif
+#if EP2
+    // The stock G action throws all carried objects together. The item counter
+    // is incremented AFTER the label write, so inspect only the two objects
+    // already attached to this player's hands, not the counter or the keyboard.
+    static string ThrowCaption(TMP_Text label, string value, int level) {
+        const string single="[G] 扔出", both="[G] 两件一起扔出";
+        if(value!=single && value!=both)return value;
+        if(level!=1 && level!=2 && level!=3)return value;
+        if(label.name!="Controls Text TMP" && !(level==1 && label.name=="Controls Text TMP (1)"))return value;
+        var subs=label.transform.parent;
+        if(!subs || subs.name!="Subs" || !subs.parent || subs.parent.name!="UI" || subs.parent.parent)return value;
+        if(level==3)return single;
+        var cam=Camera.main;
+        if(!cam || !cam.isActiveAndEnabled || cam.targetTexture ||
+           cam.gameObject.scene.handle!=label.gameObject.scene.handle || cam.name!="Main Camera")return single;
+        var holder=cam.transform.parent;
+        if(!holder || holder.name!="CameraHolder" || !holder.parent ||
+           holder.parent.name!="FirstPersonController" || holder.parent.parent)return single;
+        var hand=cam.transform.Find("itemHere");
+        if(!hand || hand.name!="itemHere" || hand.childCount!=2)return single;
+        for(int i=0;i<2;i++) {
+            var obj=hand.GetChild(i);
+            if(!obj || !obj.gameObject.activeInHierarchy || obj.gameObject.tag!="BootItem")return single;
+            var box=obj.GetComponent<BoxCollider>();
+            if(!box || box.enabled)return single;
+        }
+        return both;
+    }
+#endif
     public static string Modern(TMP_Text t,string s) {
 #if EP2
         s=MenuInput(t,s);
@@ -311,6 +340,7 @@ public static partial class Chinese {
                     }
                 }
                 if(scene==4)FitCredits(t);
+                v=ThrowCaption(t,v,scene);
                 if((scene==2 || scene==3) && v=="[使用]" && t.name=="CONSUME" && Vendor(t)==2)v="[喝下]";
                 if(scene>=1 && scene<=3)v=VendorStatus(t,v);
 #endif

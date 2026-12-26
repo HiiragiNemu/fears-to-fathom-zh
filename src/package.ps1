@@ -1,4 +1,4 @@
-param([string]$Version="0.1.0-dev.reading")
+param([string]$Version="0.1.0-dev.carry")
 $ErrorActionPreference="Stop"
 Set-Location "$PSScriptRoot\.."
 foreach($task in "Install","Verify","Restore"){
