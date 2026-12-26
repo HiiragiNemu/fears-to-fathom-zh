@@ -553,7 +553,15 @@ public class TMP_Dropdown : Behaviour
         public Material image;
     }
     public List<Item> options = new List<Item>();
-    public int value, refreshes;
+    public int value, refreshes, commits, silent;
+    public bool IsExpanded;
+    public void SetValueWithoutNotify(int index)
+    {
+        if(index==value || options.Count==0)return;
+        value=index;
+        silent++;
+        RefreshShownValue();
+    }
     public TMP_Text captionText;
     public void RefreshShownValue()
     {

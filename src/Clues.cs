@@ -7,10 +7,15 @@ namespace Magius {
 // English. Observe committed changes only, never previews or player settings.
 public static class DisplayLanguage {
     static volatile bool outside;
+    // The menu slot is not the native locale-list index. Remember the last
+    // confirmed code even for foreign-to-foreign changes (no Chinese redraw).
+    static volatile string committed;
+    internal static string Committed { get { return committed; } }
     internal static bool Enabled {get{return !outside;}}
     internal static int Revision {get;private set;}
     public static void Changed(string code){
         if(string.IsNullOrEmpty(code))return;
+        committed=code;
         bool next=!string.Equals(code,"en",System.StringComparison.OrdinalIgnoreCase);
         if(next==outside)return;
         outside=next;

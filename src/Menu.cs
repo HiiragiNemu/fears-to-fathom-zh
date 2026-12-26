@@ -17,7 +17,9 @@ public static partial class Chinese {
     static readonly Dictionary<Component,MenuString> menuLabels=new Dictionary<Component,MenuString>();
     static TMP_Dropdown languageMenu;
     static int menuScene=-1, menuRevision;
-    static bool redrawing;
+    static bool redrawing, pendingReturn;
+    static readonly string[] optionNames={"English","German","Portuguese","Spanish","French","Portuguese (BR)"};
+    static readonly string[] optionCodes={"en","de","pt","es","fr","pt-br"};
     static string MenuPath(Component label){
         var path=label.name;
         for(var tr=label.transform.parent;tr;tr=tr.parent)path=tr.name+"/"+path;
@@ -46,6 +48,7 @@ public static partial class Chinese {
     internal static void ClearMenu(){
         menuLabels.Clear();
         languageMenu=null;
+        pendingReturn=false;
         menuScene=-1;
     }
     static string MenuInput(Component label,string raw){
@@ -61,8 +64,11 @@ public static partial class Chinese {
             var path=MenuPath(label);
             if(path=="Canvas/main menu buttons panel/Language/Label"){
                 var menu=label.GetComponentInParent<TMP_Dropdown>();
-                if(menu && menu.options.Count==6 && menu.options[0].text=="English")
+                if(menu && menu!=languageMenu && menu.captionText==label &&
+                   menu.options.Count==6 && menu.options[0].text=="English"){
                     languageMenu=menu;
+                    pendingReturn=!DisplayLanguage.Enabled && menu.value==0;
+                }
                 return raw;
             }
             if(!FixedLabel(path))return raw;
@@ -79,15 +85,39 @@ public static partial class Chinese {
         }catch(Exception e){if(!failed)Debug.LogError("[FTF-ZH] menu input: "+e);failed=true;}
         return raw;
     }
+    // A death may replace scene 0 with a fresh dropdown at zero even though
+    // the locale survived the scene load. Selecting zero again would then do
+    // nothing. Align only the new, untouched, closed control, once.
+    static void AlignReturnedMenu(){
+        if(!pendingReturn)return;
+        var menu=languageMenu;
+        if(!menu || menu.gameObject.scene.handle!=menuScene || DisplayLanguage.Enabled ||
+           menu.value!=0 || menu.IsExpanded){
+            pendingReturn=false;
+            return;
+        }
+        if(!menu.isActiveAndEnabled)return;
+        pendingReturn=false;
+        if(menu.options.Count!=optionNames.Length || !menu.captionText ||
+           MenuPath(menu.captionText)!="Canvas/main menu buttons panel/Language/Label")return;
+        int slot=-1;
+        for(int i=0;i<optionNames.Length;i++){
+            if(menu.options[i]==null || menu.options[i].text!=optionNames[i])return;
+            if(string.Equals(optionCodes[i],DisplayLanguage.Committed,StringComparison.OrdinalIgnoreCase))slot=i;
+        }
+        if(slot>0)menu.SetValueWithoutNotify(slot);
+    }
     internal static void RefreshMenu(){
         if(menuScene==-1 || redrawing)return;
         var scene=SceneManager.GetActiveScene();
         if(scene.handle!=menuScene || scene.buildIndex!=0){ClearMenu();return;}
         int revision=DisplayLanguage.Revision;
-        if(!scene.isLoaded || revision==menuRevision)return;
-        menuRevision=revision;
+        if(!scene.isLoaded || (revision==menuRevision && !pendingReturn))return;
         redrawing=true;
         try{
+            AlignReturnedMenu();
+            if(revision==menuRevision)return;
+            menuRevision=revision;
             foreach(var pair in menuLabels){
                 var item=pair.Key;
                 if(!item || item.gameObject.scene.handle!=menuScene || !FixedLabel(MenuPath(item)))continue;
@@ -103,7 +133,7 @@ public static partial class Chinese {
                 else rich.text=next;
             }
             // SetValue writes the caption *before* the language commit.
-            // Repaint, but never assign value or invoke the settings callbacks.
+            // An ordinary switch needs a repaint, not another selection.
             if(languageMenu && languageMenu.gameObject.scene.handle==menuScene &&
                languageMenu.options.Count==6 && languageMenu.options[0].text=="English")
                 languageMenu.RefreshShownValue();
