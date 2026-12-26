@@ -46,7 +46,6 @@ public sealed partial class Clues {
     AudioListener listener;
     Transform vending,coffee,modal;
     RectTransform notification;
-    CanvasRenderer intro,black,black2;
     Camera walker;
     void StopListening(){
         listening=false;
@@ -58,11 +57,7 @@ public sealed partial class Clues {
         hallScene=-1;
         hallDoor=null;hallPanel=null;nearby=null;recording=null;bus=null;listener=null;
         vending=coffee=modal=null;
-        notification=null;intro=black=black2=null;walker=null;
-    }
-    static CanvasRenderer Curtain(Transform ui,string path){
-        var target=ui.Find(path);
-        return target ? target.GetComponent<CanvasRenderer>() : null;
+        notification=null;walker=null;
     }
     // Resolve exact scene paths only once, on the first relevant hit.
     // A name match alone is insufficient: several rooms have nearly identical doors.
@@ -98,9 +93,6 @@ public sealed partial class Clues {
         coffee=ui.Find("Vending Machine Coffee UI");
         modal=ui.Find("Modal Window");
         notification=ui.Find("Notification/Notification (LeanPulse)/Panel") as RectTransform;
-        intro=Curtain(ui,"Intro Canvas/Intro Black Panel");
-        black=Curtain(ui,"Subs/black");
-        black2=Curtain(ui,"Subs/black2");
     }
     bool NearDoor(RaycastHit hit, Camera view){
         var scene=hit.collider.gameObject.scene;
@@ -111,15 +103,12 @@ public sealed partial class Clues {
         return walker && view==walker && listener && listener.isActiveAndEnabled;
     }
     static bool Hidden(Transform t){return t && !t.gameObject.activeInHierarchy;}
-    // The game enables the notification and fade canvases even when empty.
-    // Watch the sliding panel itself and the alpha used by CrossFadeAlpha.
-    static bool Transparent(CanvasRenderer image){
-        return image && (!image.gameObject.activeInHierarchy || image.GetAlpha()<=.01f);
-    }
+    // The interview additionally requires every expected panel to be bound.
+    // A notification root can stay active while the panel is off screen.
     bool Unobstructed(){
         return Hidden(vending) && Hidden(coffee) && Hidden(modal) && notification &&
             (!notification.gameObject.activeInHierarchy || notification.anchoredPosition.y>=149f) &&
-            Transparent(intro) && Transparent(black) && Transparent(black2);
+            intro && black && black2;
     }
     // The door script reduces this source from .688 to .229 without stopping
     // playback. The game's master mixer can separately silence all sound.

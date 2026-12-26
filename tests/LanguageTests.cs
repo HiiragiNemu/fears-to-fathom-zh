@@ -276,6 +276,7 @@ public sealed partial class Clues
             throw new Exception("Test count changed");
         CheckHall();
         CheckReentry();
+        CheckCuts();
         Console.WriteLine("TOTAL-FAIL\t" + fails);
         return fails == 0 ? 0 : 1;
     }

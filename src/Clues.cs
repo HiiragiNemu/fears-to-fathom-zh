@@ -91,6 +91,7 @@ public sealed partial class Clues : MonoBehaviour {
         readingItem=null;
         note=null; tvNote=false;
         petFoodSince=watching=-1f;
+        watchedCabinet=null;
         StopListening();
     }
     // Only re-check a current label or a pending shelf dwell. Other frames keep
@@ -206,12 +207,12 @@ public sealed partial class Clues : MonoBehaviour {
         // Do not silence the spoken greeting: it moves above the choices.
         if(scene.handle!=readingScene || !scene.isLoaded || !HavePanels() || !Quiet() ||
            (!tvNote && !listening && (note!=null || petFoodSince>=0f) && !StillReading()))Forget();
-        // On a cut or a glance away, don't wait for the next physical probe.
-        if(tvNote){
-            if(!eyes || !eyes.isActiveAndEnabled || !Playing() ||
-                !television.bounds.IntersectRay(eyes.ViewportPointToRay(new Vector3(.5f,.5f,0)))){
-                tvNote=false;note=null;watching=-1f;
-            }else note=AtTime(programme.time);
+        // The independent overlay sorts above the native fades. Stop both
+        // a visible caption and an unfinished dwell, not the player's video.
+        if((note!=null || petFoodSince>=0f || watching>=0f || listening) && Fading())Forget();
+        if(watching>=0f){
+            if(!StillWatching())Forget();
+            else if(tvNote)note=AtTime(programme.time);
         }
         if(listening){
             if(voice || !CanListen())Forget();

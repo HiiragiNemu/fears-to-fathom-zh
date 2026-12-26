@@ -69,6 +69,18 @@ public sealed partial class Clues {
     // The bed camera is ~4.64 m from the screen. Do not extend item or interaction range.
     const float TelevisionReach=5f;
     Renderer television;
+    Collider watchedCabinet;
+    CanvasRenderer intro,black,black2;
+    static CanvasRenderer Curtain(Transform ui,string path){
+        var target=ui.Find(path);
+        return target ? target.GetComponent<CanvasRenderer>() : null;
+    }
+    // These panels can remain active at zero alpha. Their active flag alone
+    // is not a transition. Check both full-screen layers with the same tag.
+    static bool Covers(CanvasRenderer image){
+        return image && image.gameObject.activeInHierarchy && image.GetAlpha()>.01f;
+    }
+    bool Fading(){return Covers(intro) || Covers(black) || Covers(black2);}
     Transform phonePanel,replyPanel;
     TMP_Text narrator;
     Text oldNarrator;
@@ -86,12 +98,16 @@ public sealed partial class Clues {
             ClearHall();
             Forget();
             eyes=null; programme=null; television=null;
+            intro=black=black2=null;
             phonePanel=replyPanel=null; narrator=null; oldNarrator=null;
         }
         if(HavePanels())return true;
         // May run before the UI exists. Retry on the next regular probe, never every frame.
         foreach(var root in scene.GetRootGameObjects()){
             if(root.name!="UI")continue;
+            intro=Curtain(root.transform,"Intro Canvas/Intro Black Panel");
+            black=Curtain(root.transform,"Subs/black");
+            black2=Curtain(root.transform,"Subs/black2");
             phonePanel=root.transform.Find("Phone EP2");
             replyPanel=root.transform.Find("DialogueUI");
             var subs=root.transform.Find("Subs/SUB TEXT");
@@ -132,9 +148,22 @@ public sealed partial class Clues {
         normal.y=0;
         return Vector3.Dot(normal.normalized,-ray.direction)>.58f;
     }
+    // Intersecting the glass bounds does not imply line of sight. Recheck
+    // the first solid hit during focus as well as during gaps in the programme.
+    bool StillWatching(){
+        if(!eyes || !eyes.isActiveAndEnabled || !watchedCabinet || !Playing())return false;
+        var ray=eyes.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        RaycastHit first;
+        return television.bounds.IntersectRay(ray) &&
+            Physics.Raycast(ray,out first,TelevisionReach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+            first.collider==watchedCabinet;
+    }
     string Watch(RaycastHit hit,Ray ray){
         if(hit.distance>TelevisionReach || !OnScreen(hit.collider.transform,ray)){watching=-1f;return null;}
-        if(watching<0f)watching=Time.unscaledTime;
+        if(watching<0f || watchedCabinet!=hit.collider){
+            watchedCabinet=hit.collider;
+            watching=Time.unscaledTime;
+        }
         if(Time.unscaledTime-watching<.55f)return null;
         tvNote=true;
         return AtTime(programme.time);
