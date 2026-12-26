@@ -196,8 +196,67 @@ public sealed partial class Clues : MonoBehaviour {
         label.rectTransform.sizeDelta=new Vector2(width,height);
         plate.rectTransform.sizeDelta=new Vector2(width+size,height+size*.6f);
     }
+    // On the first road, the message reminder and the get-out action share
+    // the same centre. Keep both, moving only the reminder while they coincide.
+    Text roadReminder;
+    TMPro.TMP_Text roadExit;
+    RectTransform roadPanel;
+    Vector2 homeRow, raisedRow;
+    bool lifted;
+    void RestoreReminder(){
+        if(!lifted)return;
+        lifted=false;
+        if(!roadReminder || !roadPanel)return;
+        var r=roadReminder.rectTransform;
+        if(r.parent==roadPanel && r.anchoredPosition==raisedRow)r.anchoredPosition=homeRow;
+    }
+    void BindRoadHints(Transform root){
+        RestoreReminder();
+        roadPanel=null;roadReminder=null;roadExit=null;
+        if(!root)return;
+        var area=root.Find("Subs") as RectTransform;
+        if(!area)return;
+        var reminder=area.Find("Esc info");
+        var action=area.Find("Controls Text TMP");
+        if(!reminder || !action)return;
+        roadPanel=area;
+        roadReminder=reminder.GetComponent<Text>();
+        roadExit=action.GetComponent<TMPro.TMP_Text>();
+    }
+    void SpaceRoadHints(){
+        if(!roadReminder || !roadReminder.isActiveAndEnabled || !roadExit || !roadExit.isActiveAndEnabled ||
+           !roadPanel || !DisplayLanguage.Enabled || roadReminder.text!="[ESC] 查看短信" ||
+           roadExit.text!="按 [SPACE] 下车"){
+            RestoreReminder();return;
+        }
+        var scene=SceneManager.GetActiveScene();
+        var r=roadReminder.rectTransform;
+        var c=roadExit.rectTransform;
+        var anchor=new Vector2(.5f,0f);
+        var pivot=new Vector2(.5f,.5f);
+        if(!scene.isLoaded || scene.handle!=readingScene || scene.buildIndex!=1 ||
+           r.parent!=roadPanel || c.parent!=roadPanel || r.anchorMin!=anchor || r.anchorMax!=anchor ||
+           c.anchorMin!=anchor || c.anchorMax!=anchor || r.pivot!=pivot || c.pivot!=pivot){
+            RestoreReminder();return;
+        }
+        var pos=r.anchoredPosition;
+        if(lifted && pos!=raisedRow){lifted=false;return;} // Another layout owns it now.
+        var original=lifted?homeRow:pos;
+        float h=r.rect.height, other=c.rect.height, canvas=roadPanel.rect.height;
+        if(original!=c.anchoredPosition || h<=0 || other<=0 || canvas<=0){
+            RestoreReminder();return;
+        }
+        float y=original.y+(h+other)*.5f+4f;
+        // Stay clear of the reticle on wide displays, using local UI units.
+        if(System.Math.Abs(y-canvas*.5f)<h*.5f+8f)y=canvas*.5f+h*.5f+8f;
+        if(y+h*.5f>canvas){RestoreReminder();return;}
+        homeRow=original;raisedRow=new Vector2(original.x,y);
+        lifted=true;
+        if(pos!=raisedRow)r.anchoredPosition=raisedRow;
+    }
     void LateUpdate(){
         Chinese.RefreshMenu();
+        if(roadReminder || lifted)SpaceRoadHints();
         if(!InChinese()){Present(null);return;}
         var scene=SceneManager.GetActiveScene();
         if(scene.buildIndex<1 || scene.buildIndex>3 || Time.timeScale<=0 || (scene.buildIndex==1 && Cursor.visible)){
@@ -221,6 +280,7 @@ public sealed partial class Clues : MonoBehaviour {
         Present(voice?"喂……？":note);
     }
     void OnDestroy(){
+        RestoreReminder();
         if(overlay)Destroy(overlay.gameObject);
         if(current==this){Chinese.ClearMenu();current=null;}
     }

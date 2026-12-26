@@ -94,6 +94,7 @@ public sealed partial class Clues {
     bool BindPanels(Scene scene){
         if(!scene.isLoaded)return false;
         if(scene.handle!=readingScene){
+            BindRoadHints(null);
             readingScene=scene.handle;
             ClearHall();
             Forget();
@@ -110,6 +111,7 @@ public sealed partial class Clues {
             black2=Curtain(root.transform,"Subs/black2");
             phonePanel=root.transform.Find("Phone EP2");
             replyPanel=root.transform.Find("DialogueUI");
+            if(scene.buildIndex==1)BindRoadHints(root.transform);
             var subs=root.transform.Find("Subs/SUB TEXT");
             if(subs){narrator=subs.GetComponent<TMP_Text>();oldNarrator=subs.GetComponent<Text>();}
             break;

@@ -29,7 +29,7 @@ label{display:block;font-size:14px;color:var(--dim);margin-top:14px}input,select
 <h2>你玩的是哪一集？</h2>
 <div class="tabs" role="group" aria-label="选择分集"><button id="ep1" aria-pressed="true">01　独自在家</button><button id="ep2" aria-pressed="false">02　诺伍德搭车惊魂</button></div>
 <label for="version">实际安装的补丁版本</label>
-<select id="version"><option value="carry">内部校对 · dev.carry</option><option value="rc1">第十版试用 · preview.10-rc.1</option><option value="9">第九版 · preview.9</option><option value="7">第十版候选 · 10-local.7</option><option value="6">第十版候选 · 10-local.6</option><option value="other">其他 / 不确定</option></select>
+<select id="version"><option value="road">内部校对 · dev.road</option><option value="carry">内部校对 · dev.carry</option><option value="rc1">第十版试用 · preview.10-rc.1</option><option value="9">第九版 · preview.9</option><option value="7">第十版候选 · 10-local.7</option><option value="6">第十版候选 · 10-local.6</option><option value="other">其他 / 不确定</option></select>
 <p id="tip"></p>
 <div id="meter" aria-hidden="true"><div id="bar"></div></div>
 <small id="count" aria-live="polite"></small>
@@ -61,9 +61,10 @@ function items(){
  if(episode===1)a.push(['拿取与使用','食物和水瓶的操作提示是否与实际按键一致？'],['窗边与床边','手里有东西时，蹲下再站起、移开视线后有没有重叠或残留的字？']);
  if(episode===2){
   a.push(['对白与选择','有没有一句话被选项遮住，或点完后下一句跳过了？'],['旅馆里的文字和声音','告示、机器提示和电视字幕是否在需要时显示？转头或打开手机后有没有遮挡？']);
-  if(['carry','rc1','7','6'].includes(ver.value)) a.push(['走廊采访','如果听见另一间客房的电视声，近距离看向房门、移开视线时，字幕跟声音合拍吗？'],['返回主菜单','若用过其他语言，回到主菜单后勾选项和实际语言一致吗？点一次首项能切回中文吗？']);
+  if(['road','carry','rc1','7','6'].includes(ver.value)) a.push(['走廊采访','如果听见另一间客房的电视声，近距离看向房门、移开视线时，字幕跟声音合拍吗？'],['返回主菜单','若用过其他语言，回到主菜单后勾选项和实际语言一致吗？点一次首项能切回中文吗？']);
  }
- if(episode===2 && ver.value==='carry') a.push(['搬行李','手里只有一件时是否显示「扔出」，拿两件时是否显示「两件一起扔出」？只看提示即可。']);
+ if(episode===2 && ['carry','road'].includes(ver.value)) a.push(['搬行李','手里只有一件时是否显示「扔出」，拿两件时是否显示「两件一起扔出」？只看提示即可。']);
+ if(episode===2 && ver.value==='road') a.push(['路上收到短信','如果查看短信和下车提示同时出现，两行能看清吗？只有一行时是否在原位？没有碰到就跳过。']);
  a.push(['整体体验','有没有影响理解的漏译、别扭的中文、方框字或明显卡顿？']);return a;
 }
 function update(){
@@ -95,6 +96,6 @@ ep1.onclick=()=>{episode=1;render()};ep2.onclick=()=>{episode=2;render()};ver.on
 for(const name of ['notes','screen'])el(name).oninput=()=>{active[name]=el(name).value;update()};
 function ready(){if(active.scores.some(x=>x)||active.notes.trim())return true;el('status').textContent='请先记录一项体验，或写几句感受。';return false}
 el('copy').onclick=async()=>{if(!ready())return;try{await navigator.clipboard.writeText(el('preview').value);el('status').textContent='已复制。分享前可再检查一遍。'}catch{el('preview').select();el('status').textContent='已选中文本，请按 Ctrl+C 或长按复制。'}};
-el('save').onclick=()=>{if(!ready())return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',el('preview').value],{type:'text/plain;charset=utf-8'}));a.download='FTF-EP'+episode+'-'+({carry:'dev-carry',rc1:'preview10-rc1',9:'preview9',7:'local7',6:'local6',other:'other'})[ver.value]+'-中文反馈.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);el('status').textContent='已请求浏览器保存文本，请查看下载记录。'};
+el('save').onclick=()=>{if(!ready())return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',el('preview').value],{type:'text/plain;charset=utf-8'}));a.download='FTF-EP'+episode+'-'+({road:'dev-road',carry:'dev-carry',rc1:'preview10-rc1',9:'preview9',7:'local7',6:'local6',other:'other'})[ver.value]+'-中文反馈.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);el('status').textContent='已请求浏览器保存文本，请查看下载记录。'};
 render();
 </script></body></html>
