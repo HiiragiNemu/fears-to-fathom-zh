@@ -9,7 +9,7 @@ using TMPro;
 using UnityEngine.TextCore.LowLevel;
 
 namespace Magius {
-public static class Chinese {
+public static partial class Chinese {
     static readonly Dictionary<string,string> data = new Dictionary<string,string>(StringComparer.Ordinal);
     static readonly Dictionary<string,string> cache = new Dictionary<string,string>(StringComparer.Ordinal);
 
@@ -17,6 +17,9 @@ public static class Chinese {
     static TMP_FontAsset fallback;
     static bool creating;
     static bool failed;
+#if EP2
+    internal static readonly int LocalEntries;
+#endif
     static Chinese() {
         try {
             using(var stream=typeof(Chinese).Assembly.GetManifestResourceStream("zh.tsv"))
@@ -27,6 +30,9 @@ public static class Chinese {
                     if(tab==64)data.Add(line.Substring(0,tab),line.Substring(tab+1).Replace("\\r","\r").Replace("\\n","\n"));
                 }
             }
+#if EP2
+            LocalEntries=LocalChinese.Apply(data);
+#endif
         } catch(Exception e) { Debug.LogError("[FTF-ZH] dictionary: "+e); }
     }
     static string Lookup(string s) {
@@ -50,7 +56,7 @@ public static class Chinese {
     // A skip at either of the last two glyphs is left pending by the original
     // typewriter. Do not spend that previous click on a new Chinese NPC line.
     public static bool CarrySkip(bool pending, bool revealing, string line) {
-        if(!pending || revealing || string.IsNullOrEmpty(line))return pending;
+        if(!DisplayLanguage.Enabled || !pending || revealing || string.IsNullOrEmpty(line))return pending;
         const string prefix="<font=dogicapixelbold SDF><mark=#00000090>", suffix="</mark>";
         if(!line.StartsWith(prefix,StringComparison.Ordinal) || !line.EndsWith(suffix,StringComparison.Ordinal))return pending;
         string body=line.Substring(prefix.Length,line.Length-prefix.Length-suffix.Length);
@@ -58,6 +64,9 @@ public static class Chinese {
     }
 #endif
     public static string Map(string s) {
+#if EP2
+        if(!DisplayLanguage.Enabled)return s;
+#endif
         if(string.IsNullOrEmpty(s))return s;
         string v=Lookup(s);
         if(v!=s || Han(s))return v;
@@ -106,6 +115,10 @@ public static class Chinese {
         var width=t.cachedTextGeneratorForLayout.GetPreferredWidth(text.TrimEnd(),settings)/Math.Max(0.1f,t.pixelsPerUnit);
         float pad=Math.Max(0,-t.rectTransform.sizeDelta.x);
         float w=Mathf.Clamp(Mathf.Ceil(width)+pad+5,48f,Math.Max(70f,((RectTransform)bubble.parent).rect.width*.9f));
+#if EP2
+        // Keep a wider existing bubble. Never move a right-aligned reply.
+        if(text=="Discord" && (bubble.anchorMin.x!=0f || w<=bubble.sizeDelta.x))return;
+#endif
         var pos=bubble.anchoredPosition;
         pos.x+=(bubble.pivot.x-bubble.anchorMin.x)*(w-bubble.sizeDelta.x);
         bubble.sizeDelta=new Vector2(w,bubble.sizeDelta.y);
@@ -128,9 +141,19 @@ public static class Chinese {
         scale.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
     }
     public static string Legacy(Text t,string s) {
+#if EP2
+        s=MenuInput(t,s);
+#endif
         string v=Map(s);
 #if EP2
         if(t && Application.isPlaying)Clues.Attach();
+        if(!DisplayLanguage.Enabled)return s;
+        // Aydan’s incoming message has 46.93 units for a 47-unit word in
+        // the two motel scenes. Keep the platform name and existing face.
+        if(t && v=="Discord" && (t.gameObject.scene.buildIndex==2 || t.gameObject.scene.buildIndex==3)){
+            try{FitBubble(t,v);}
+            catch(Exception e){if(!failed)Debug.LogError("[FTF-ZH] chat: "+e);failed=true;}
+        }
 #endif
         if(Han(v) && t){
             try {
@@ -247,8 +270,52 @@ public static class Chinese {
         }
     }
 #endif
+#if EP2
+    // The stock G action throws all carried objects together. The item counter
+    // is incremented AFTER the label write, so inspect only the two objects
+    // already attached to this player's hands, not the counter or the keyboard.
+    static string ThrowCaption(TMP_Text label, string value, int level) {
+        const string single="[G] 扔出", both="[G] 两件一起扔出";
+        if(value!=single && value!=both)return value;
+        if(level!=1 && level!=2 && level!=3)return value;
+        if(label.name!="Controls Text TMP" && !(level==1 && label.name=="Controls Text TMP (1)"))return value;
+        var subs=label.transform.parent;
+        if(!subs || subs.name!="Subs" || !subs.parent || subs.parent.name!="UI" || subs.parent.parent)return value;
+        if(level==3)return single;
+        var cam=Camera.main;
+        if(!cam || !cam.isActiveAndEnabled || cam.targetTexture ||
+           cam.gameObject.scene.handle!=label.gameObject.scene.handle || cam.name!="Main Camera")return single;
+        var holder=cam.transform.parent;
+        if(!holder || holder.name!="CameraHolder" || !holder.parent ||
+           holder.parent.name!="FirstPersonController" || holder.parent.parent)return single;
+        var hand=cam.transform.Find("itemHere");
+        if(!hand || hand.name!="itemHere" || hand.childCount!=2)return single;
+        for(int i=0;i<2;i++) {
+            var obj=hand.GetChild(i);
+            if(!obj || !obj.gameObject.activeInHierarchy || obj.gameObject.tag!="BootItem")return single;
+            var box=obj.GetComponent<BoxCollider>();
+            if(!box || box.enabled)return single;
+        }
+        return both;
+    }
+#endif
     public static string Modern(TMP_Text t,string s) {
+#if EP2
+        s=MenuInput(t,s);
+#endif
         string v=Map(s);
+#if EP2
+        if(!DisplayLanguage.Enabled){
+            // Preserve a way back into Chinese even from another language.
+            // No other label, dialogue, price or fallback is translated here.
+            if(s!="English" || !t || (t.name!="Item Label" && t.name!="Label") ||
+               t.gameObject.scene.buildIndex!=0)return s;
+            var menu=t.GetComponentInParent<TMP_Dropdown>();
+            if(!menu || menu.name!="Language" || menu.options.Count==0 ||
+               menu.options[0].text!="English")return s;
+            v=Lookup(s);
+        }
+#endif
         if(Han(v) && t) {
             try {
                 // The intro, motel arrival and conclusion position groups from the bottom.
@@ -273,6 +340,7 @@ public static class Chinese {
                     }
                 }
                 if(scene==4)FitCredits(t);
+                v=ThrowCaption(t,v,scene);
                 if((scene==2 || scene==3) && v=="[使用]" && t.name=="CONSUME" && Vendor(t)==2)v="[喝下]";
                 if(scene>=1 && scene<=3)v=VendorStatus(t,v);
 #endif

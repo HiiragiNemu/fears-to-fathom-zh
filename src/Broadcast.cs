@@ -1,6 +1,7 @@
 #if EP2
 using UnityEngine;
 using UnityEngine.Video;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 namespace Magius {
@@ -68,11 +69,55 @@ public sealed partial class Clues {
     // The bed camera is ~4.64 m from the screen. Do not extend item or interaction range.
     const float TelevisionReach=5f;
     Renderer television;
+    Collider watchedCabinet;
+    CanvasRenderer intro,black,black2;
+    static CanvasRenderer Curtain(Transform ui,string path){
+        var target=ui.Find(path);
+        return target ? target.GetComponent<CanvasRenderer>() : null;
+    }
+    // These panels can remain active at zero alpha. Their active flag alone
+    // is not a transition. Check both full-screen layers with the same tag.
+    static bool Covers(CanvasRenderer image){
+        return image && image.gameObject.activeInHierarchy && image.GetAlpha()>.01f;
+    }
+    bool Fading(){return Covers(intro) || Covers(black) || Covers(black2);}
     Transform phonePanel,replyPanel;
     TMP_Text narrator;
     Text oldNarrator;
     float watching=-1f;
     bool tvNote;
+    int readingScene=-1;
+    // The player can read a sign or a shelf label without ever looking at the TV.
+    bool HavePanels(){
+        return phonePanel && replyPanel && (narrator || oldNarrator);
+    }
+    bool BindPanels(Scene scene){
+        if(!scene.isLoaded)return false;
+        if(scene.handle!=readingScene){
+            BindRoadHints(null);
+            readingScene=scene.handle;
+            ClearHall();
+            Forget();
+            eyes=null; programme=null; television=null;
+            intro=black=black2=null;
+            phonePanel=replyPanel=null; narrator=null; oldNarrator=null;
+        }
+        if(HavePanels())return true;
+        // May run before the UI exists. Retry on the next regular probe, never every frame.
+        foreach(var root in scene.GetRootGameObjects()){
+            if(root.name!="UI")continue;
+            intro=Curtain(root.transform,"Intro Canvas/Intro Black Panel");
+            black=Curtain(root.transform,"Subs/black");
+            black2=Curtain(root.transform,"Subs/black2");
+            phonePanel=root.transform.Find("Phone EP2");
+            replyPanel=root.transform.Find("DialogueUI");
+            if(scene.buildIndex==1)BindRoadHints(root.transform);
+            var subs=root.transform.Find("Subs/SUB TEXT");
+            if(subs){narrator=subs.GetComponent<TMP_Text>();oldNarrator=subs.GetComponent<Text>();}
+            break;
+        }
+        return HavePanels();
+    }
     bool Quiet(){
         if(Cursor.visible || (phonePanel && phonePanel.gameObject.activeInHierarchy) ||
             (replyPanel && replyPanel.gameObject.activeInHierarchy))return false;
@@ -95,15 +140,6 @@ public sealed partial class Clues {
                 video.clip.height!=480 || video.clip.frameCount!=18244)return false;
             programme=video;
             television=tube.GetComponent<Renderer>();
-            phonePanel=replyPanel=null; narrator=null;oldNarrator=null;
-            foreach(var root in shell.gameObject.scene.GetRootGameObjects()){
-                if(root.name!="UI")continue;
-                phonePanel=root.transform.Find("Phone EP2");
-                replyPanel=root.transform.Find("DialogueUI");
-                var subs=root.transform.Find("Subs/SUB TEXT");
-                if(subs){narrator=subs.GetComponent<TMP_Text>();oldNarrator=subs.GetComponent<Text>();}
-                break;
-            }
         }
         if(!Playing() || !Quiet() || !television.bounds.IntersectRay(ray))return false;
         // The cabinet has a single collider. Also check the smaller glass surface
@@ -114,9 +150,22 @@ public sealed partial class Clues {
         normal.y=0;
         return Vector3.Dot(normal.normalized,-ray.direction)>.58f;
     }
+    // Intersecting the glass bounds does not imply line of sight. Recheck
+    // the first solid hit during focus as well as during gaps in the programme.
+    bool StillWatching(){
+        if(!eyes || !eyes.isActiveAndEnabled || !watchedCabinet || !Playing())return false;
+        var ray=eyes.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        RaycastHit first;
+        return television.bounds.IntersectRay(ray) &&
+            Physics.Raycast(ray,out first,TelevisionReach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+            first.collider==watchedCabinet;
+    }
     string Watch(RaycastHit hit,Ray ray){
         if(hit.distance>TelevisionReach || !OnScreen(hit.collider.transform,ray)){watching=-1f;return null;}
-        if(watching<0f)watching=Time.unscaledTime;
+        if(watching<0f || watchedCabinet!=hit.collider){
+            watchedCabinet=hit.collider;
+            watching=Time.unscaledTime;
+        }
         if(Time.unscaledTime-watching<.55f)return null;
         tvNote=true;
         return AtTime(programme.time);

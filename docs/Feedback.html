@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>溯源之惧 ｜ 中文游玩反馈</title>
+<style>
+:root{color-scheme:dark;--bg:#131617;--card:#1e2223;--fg:#f8f2e4;--dim:#bac1bb;--line:#414846;--gold:#f3c477;--good:#98ddbe;--bad:#ff9990}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:var(--fg)}
+main{width:min(1040px,94vw);margin:30px auto 60px}header{border-top:3px solid var(--gold);padding:19px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3.8vw,34px);line-height:1.4}h2{font-size:19px}p,small,footer{font-size:14px;color:var(--dim)}.eyebrow{font:600 12px/1.7 Consolas,monospace;color:var(--gold);letter-spacing:.18em}.stamp{border:1px solid var(--line);padding:4px 10px;border-radius:4px;color:var(--good);font-size:13px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:20px;align-items:start}.box{background:var(--card);border:1px solid var(--line);padding:22px;border-radius:10px;min-width:0}
+.tabs,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tabs button,.actions button{flex:1 1 auto}.tabs button{font-size:15px}
+button,select,input,textarea{border:1px solid #545b56;border-radius:6px;background:#141819;color:var(--fg);font:inherit;padding:9px 12px;max-width:100%}
+button,select{cursor:pointer}button:hover{border-color:var(--gold)}button[aria-pressed=true],button.primary{color:#1b1a16;background:var(--gold);font-weight:700;border-color:transparent}
+label{display:block;font-size:14px;color:var(--dim);margin-top:14px}input,select,textarea{width:100%;margin-top:4px;font-size:15px}textarea{resize:vertical;min-height:100px}#preview{font:14px/1.6 "Microsoft YaHei UI",sans-serif;min-height:185px;background:#111516}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#meter{margin:12px 0 4px;background:#141819;height:5px;border-radius:10px;overflow:hidden}#bar{background:var(--gold);height:100%;width:0}
+#count{color:var(--gold)}.line{padding:16px 0;border-bottom:1px solid var(--line)}.line:last-child{border-bottom:0;padding-bottom:0}.line b{font-size:16px}.line p{margin:3px 0 9px}
+.choices{display:flex;gap:6px}.choices button{font-size:14px;flex:1;padding:6px 4px;white-space:nowrap}.choices button[aria-pressed=true]{background:#414c4c;color:#fff}.choices button[data-state="1"][aria-pressed=true]{background:var(--good);color:#12251b}.choices button[data-state="2"][aria-pressed=true]{background:var(--bad);color:#301713}
+#status{min-height:24px;color:var(--good)}a{color:var(--gold)}footer{margin-top:14px}details{margin:14px 0 0}summary{color:var(--gold);cursor:pointer;font-size:14px}::placeholder{color:#89938f}
+@media(max-width:755px){main{margin:15px auto 32px}.grid{grid-template-columns:1fr;gap:14px}.box{padding:15px}.stamp{display:none}header{padding:14px 0}.tabs button{flex:1 1 40%;padding:10px 4px}input,select,textarea{font-size:16px}}
+</style></head>
+<body>
+<main>
+<header><div><div class="eyebrow">FEARS TO FATHOM　/　ZH-CN</div><h1>中文游玩反馈</h1><p>只记录你真正玩到的地方。没遇到的项目留空就好。</p></div><div class="stamp">离线填写 · 不自动上传</div></header>
+<div class="grid">
+<section class="box">
+<h2>你玩的是哪一集？</h2>
+<div class="tabs" role="group" aria-label="选择分集"><button id="ep1" aria-pressed="true">01　独自在家</button><button id="ep2" aria-pressed="false">02　诺伍德搭车惊魂</button></div>
+<label for="version">实际安装的补丁版本</label>
+<select id="version"><option value="road">内部校对 · dev.road</option><option value="carry">内部校对 · dev.carry</option><option value="rc1">第十版试用 · preview.10-rc.1</option><option value="9">第九版 · preview.9</option><option value="7">第十版候选 · 10-local.7</option><option value="6">第十版候选 · 10-local.6</option><option value="other">其他 / 不确定</option></select>
+<p id="tip"></p>
+<div id="meter" aria-hidden="true"><div id="bar"></div></div>
+<small id="count" aria-live="polite"></small>
+<div id="questions"></div>
+</section>
+<section class="box">
+<h2>写下当时的情形</h2>
+<p>选错版本或分集可以切回来，填写内容按组合分开保留，关闭页面后清空。</p>
+<label for="screen">画面设置（可选）</label><input id="screen" maxlength="120" placeholder="例如 1920×1080，全屏">
+<label for="notes">游玩感受或问题描述</label>
+<textarea id="notes" maxlength="3500" rows="5" placeholder="在哪里？谁在说话？刚才做了什么？如果有更顺口的说法，也可以直接写下来。"></textarea>
+<details><summary>反馈小提示</summary><p id="advice"></p></details>
+<label for="preview">将要分享的内容</label>
+<textarea id="preview" readonly rows="8"></textarea>
+<div class="actions"><button class="primary" id="copy">复制反馈</button><button id="save">保存文本</button></div>
+<p id="status" role="status"></p>
+<p>可把文本发给补丁作者，或手动粘贴到 <a href="https://github.com/HiiragiNemu/fears-to-fathom-zh/issues/new" target="_blank" rel="noreferrer noopener">GitHub 反馈页 ↗</a>。公开提交前请删去个人信息，剧透不要写进标题。</p>
+</section>
+</div>
+<footer>本页不读取游戏、存档或麦克风。没有选择的项目不会算作通过，也不会自动报告。换分集或版本前可先保存文本。</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),ep1=el('ep1'),ep2=el('ep2'),ver=el('version');
+const names={1:'独自在家',2:'诺伍德搭车惊魂'},labels=['未体验','正常','有问题'];
+let episode=1, states={}, active, list;
+function items(){
+ let a=[['菜单与开场','标题和选项是否看得全？旁白是否来得及读？'],['手机与通知','时间、称呼和语气自然吗？消息有没有断在奇怪的位置？']];
+ if(episode===1)a.push(['拿取与使用','食物和水瓶的操作提示是否与实际按键一致？'],['窗边与床边','手里有东西时，蹲下再站起、移开视线后有没有重叠或残留的字？']);
+ if(episode===2){
+  a.push(['对白与选择','有没有一句话被选项遮住，或点完后下一句跳过了？'],['旅馆里的文字和声音','告示、机器提示和电视字幕是否在需要时显示？转头或打开手机后有没有遮挡？']);
+  if(['road','carry','rc1','7','6'].includes(ver.value)) a.push(['走廊采访','如果听见另一间客房的电视声，近距离看向房门、移开视线时，字幕跟声音合拍吗？'],['返回主菜单','若用过其他语言，回到主菜单后勾选项和实际语言一致吗？点一次首项能切回中文吗？']);
+ }
+ if(episode===2 && ['carry','road'].includes(ver.value)) a.push(['搬行李','手里只有一件时是否显示「扔出」，拿两件时是否显示「两件一起扔出」？只看提示即可。']);
+ if(episode===2 && ver.value==='road') a.push(['路上收到短信','如果查看短信和下车提示同时出现，两行能看清吗？只有一行时是否在原位？没有碰到就跳过。']);
+ a.push(['整体体验','有没有影响理解的漏译、别扭的中文、方框字或明显卡顿？']);return a;
+}
+function update(){
+ const a=active.scores;let seen=0, bad=0;
+ let lines=['《溯源之惧》中文反馈 · 第 '+episode+' 集 '+names[episode],ver.options[ver.selectedIndex].text];
+ if(active.screen.trim())lines.push('画面：'+active.screen.trim());
+ list.forEach(([name],i)=>{if(!a[i])return;seen++;if(a[i]===2)bad++;lines.push(labels[a[i]]+'：'+name)});
+ if(active.notes.trim())lines.push('',active.notes.trim());
+ el('count').textContent='已记录 '+seen+' / '+list.length+' 项 · 有问题 '+bad+' 项';
+ el('bar').style.width=100*seen/list.length+'%';
+ el('preview').value=lines.join('\n');el('status').textContent='';
+}
+function render(){
+ const k=episode+':'+ver.value;active=states[k]||(states[k]={scores:[],notes:'',screen:''});
+ ep1.setAttribute('aria-pressed',episode===1);ep2.setAttribute('aria-pressed',episode===2);
+ el('notes').value=active.notes;el('screen').value=active.screen;
+ list=items();el('questions').replaceChildren();
+ el('tip').textContent=ver.value==='other'?'如果知道版本号，请在描述中说明。':ver.value==='9'?'公开预览版。请按实际体验回答。':'只在已安装该候选时选择，下载不等于已安装。';
+ el('advice').textContent=episode===1?'如果提示消失了，写下手里有没有拿东西，是否刚刚蹲下或经过窗边。':'如果问题和语言有关，请区分从“选项”返回和重新载入主菜单，说明之前用的语言。';
+ list.forEach(([name,desc],i)=>{
+  const row=document.createElement('div'),title=document.createElement('b'),text=document.createElement('p'),buttons=document.createElement('div');
+  row.className='line';buttons.className='choices';buttons.setAttribute('role','group');buttons.setAttribute('aria-label',name);
+  title.textContent=name;text.textContent=desc;
+  labels.forEach((v,j)=>{const b=document.createElement('button');b.dataset.state=j;b.textContent=v;b.setAttribute('aria-pressed',(active.scores[i]||0)===j);b.onclick=()=>{active.scores[i]=j;for(const other of buttons.children)other.setAttribute('aria-pressed',other===b);update()};buttons.append(b)});
+  row.append(title,text,buttons);el('questions').append(row);
+ });update();
+}
+ep1.onclick=()=>{episode=1;render()};ep2.onclick=()=>{episode=2;render()};ver.onchange=render;
+for(const name of ['notes','screen'])el(name).oninput=()=>{active[name]=el(name).value;update()};
+function ready(){if(active.scores.some(x=>x)||active.notes.trim())return true;el('status').textContent='请先记录一项体验，或写几句感受。';return false}
+el('copy').onclick=async()=>{if(!ready())return;try{await navigator.clipboard.writeText(el('preview').value);el('status').textContent='已复制。分享前可再检查一遍。'}catch{el('preview').select();el('status').textContent='已选中文本，请按 Ctrl+C 或长按复制。'}};
+el('save').onclick=()=>{if(!ready())return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',el('preview').value],{type:'text/plain;charset=utf-8'}));a.download='FTF-EP'+episode+'-'+({road:'dev-road',carry:'dev-carry',rc1:'preview10-rc1',9:'preview9',7:'local7',6:'local6',other:'other'})[ver.value]+'-中文反馈.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);el('status').textContent='已请求浏览器保存文本，请查看下载记录。'};
+render();
+</script></body></html>

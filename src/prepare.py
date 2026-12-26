@@ -21,9 +21,11 @@ def font(input_file,dest):
     if hashlib.sha256(input_file.read_bytes()).hexdigest()!='a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da':
         raise ValueError('NotoSansSC source version mismatch')
     chars=set('溯源之惧简体中文，。！？：；（）【】《》“”‘’、…—·→')
-    for f in Path('locale').glob('ep*.tsv'):
-        for row in f.read_text(encoding='utf8').splitlines():
-            chars.update(row.split('\t',1)[1])
+    # EP2 has its own font. Preserve the EP1 reserve from preview.9 so that
+    # editing an EP2 line never changes an otherwise identical EP1 install.
+    for row in Path('locale/ep1.tsv').read_text(encoding='utf8').splitlines():
+        chars.update(row.split('\t',1)[1])
+    chars.update(Path('locale/ep1-reserve.txt').read_text(encoding='utf8').strip())
     chars.update(chr(i) for i in range(32,127))
     chars.discard('\u200b')
     face=TTFont(input_file)
@@ -36,6 +38,9 @@ def font(input_file,dest):
     for entry in face['name'].names:
         if entry.nameID in (1,2,3,4,6,16,17):
             entry.string= ('Regular' if entry.nameID in (2,17) else 'MagiusSC').encode(entry.getEncoding())
+    # Fixed sfnt timestamp of the verified EP1 subset (seconds since 1904).
+    face.recalcTimestamp=False
+    face['head'].modified=3880582621
     face.save(dest)
     restored=TTFont(dest)
     print('Font cmap:',len(restored.getBestCmap()),'Codepoints in script:',len(chars))
