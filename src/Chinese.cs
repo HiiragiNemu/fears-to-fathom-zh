@@ -17,6 +17,9 @@ public static partial class Chinese {
     static TMP_FontAsset fallback;
     static bool creating;
     static bool failed;
+#if EP2
+    internal static readonly int LocalEntries;
+#endif
     static Chinese() {
         try {
             using(var stream=typeof(Chinese).Assembly.GetManifestResourceStream("zh.tsv"))
@@ -27,6 +30,9 @@ public static partial class Chinese {
                     if(tab==64)data.Add(line.Substring(0,tab),line.Substring(tab+1).Replace("\\r","\r").Replace("\\n","\n"));
                 }
             }
+#if EP2
+            LocalEntries=LocalChinese.Apply(data);
+#endif
         } catch(Exception e) { Debug.LogError("[FTF-ZH] dictionary: "+e); }
     }
     static string Lookup(string s) {

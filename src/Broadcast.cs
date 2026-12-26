@@ -83,6 +83,7 @@ public sealed partial class Clues {
         if(!scene.isLoaded)return false;
         if(scene.handle!=readingScene){
             readingScene=scene.handle;
+            ClearHall();
             Forget();
             eyes=null; programme=null; television=null;
             phonePanel=replyPanel=null; narrator=null; oldNarrator=null;

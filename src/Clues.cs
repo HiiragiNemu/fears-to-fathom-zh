@@ -86,6 +86,7 @@ public sealed partial class Clues : MonoBehaviour {
         readingItem=null;
         note=null; tvNote=false;
         petFoodSince=watching=-1f;
+        StopListening();
     }
     // Only re-check a current label or a pending shelf dwell. Other frames keep
     // the 90 ms probe. A new occluder or looking at a different bag breaks focus.
@@ -109,7 +110,9 @@ public sealed partial class Clues : MonoBehaviour {
             eyes=Camera.main;
             if(!eyes)foreach(var c in Camera.allCameras)if(!c.targetTexture && (c.cullingMask&1)!=0){eyes=c;break;}
         }
+        listening=false;
         note=Look(eyes);
+        if(!listening)StopListening();
         if(note!=PetFood){petFoodSince=-1f;return;}
         if(petFoodSince<0f || previous!=readingItem)petFoodSince=Time.unscaledTime;
         if(Time.unscaledTime-petFoodSince<.35f)note=null;
@@ -123,6 +126,7 @@ public sealed partial class Clues : MonoBehaviour {
         }
         if(hit.collider.gameObject.scene.buildIndex>=2 && hit.collider.name=="TV_static_mesh")return Watch(hit,ray);
         watching=-1f;
+        if(NearDoor(hit,view)){listening=true;return null;}
         var text=hit.distance<=1.8f?Read(hit):null;
         if(text!=null)readingItem=hit.collider;
         return text;
@@ -161,7 +165,7 @@ public sealed partial class Clues : MonoBehaviour {
         if(!overlay)CreatePanel();
         if(!overlay.enabled)overlay.enabled=true;
         bool above=text=="喂……？" && replyPanel && replyPanel.gameObject.activeInHierarchy;
-        bool below=tvNote && text==note;
+        bool below=(tvNote || listening) && text==note;
         if(above!=upper || below!=lower){
             lower=below;
             label.color=below?new Color(.97f,.96f,.9f,1f):new Color(1f,.92f,.59f,1f);
@@ -196,13 +200,17 @@ public sealed partial class Clues : MonoBehaviour {
         bool voice=Time.unscaledTime<helloUntil && scene.handle==helloScene;
         // Do not silence the spoken greeting: it moves above the choices.
         if(scene.handle!=readingScene || !scene.isLoaded || !HavePanels() || !Quiet() ||
-           (!tvNote && (note!=null || petFoodSince>=0f) && !StillReading()))Forget();
+           (!tvNote && !listening && (note!=null || petFoodSince>=0f) && !StillReading()))Forget();
         // On a cut or a glance away, don't wait for the next physical probe.
         if(tvNote){
             if(!eyes || !eyes.isActiveAndEnabled || !Playing() ||
                 !television.bounds.IntersectRay(eyes.ViewportPointToRay(new Vector3(.5f,.5f,0)))){
                 tvNote=false;note=null;watching=-1f;
             }else note=AtTime(programme.time);
+        }
+        if(listening){
+            if(voice || !CanListen())Forget();
+            else note=Listen();
         }
         Present(voice?"喂……？":note);
     }

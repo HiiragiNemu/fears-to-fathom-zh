@@ -274,6 +274,7 @@ public sealed partial class Clues
         CheckExistingMenu();
         if (count != 249)
             throw new Exception("Test count changed");
+        CheckHall();
         Console.WriteLine("TOTAL-FAIL\t" + fails);
         return fails == 0 ? 0 : 1;
     }

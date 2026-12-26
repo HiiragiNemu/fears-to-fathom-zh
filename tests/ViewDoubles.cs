@@ -68,6 +68,7 @@ public class MonoBehaviour : Behaviour
 }
 public class Transform : Component
 {
+    public Vector3 position;
     public Transform parent;
     public bool IsChildOf(Transform parentTr)
     {
@@ -577,5 +578,50 @@ public class TMP_Text : Behaviour
             return (RectTransform)transform;
         }
     }
+}
+}
+namespace UnityEngine.Audio
+{
+public class AudioMixer : Object
+{
+    public float gain;
+    public bool readable=true;
+    public bool GetFloat(string name,out float value)
+    {
+        value=gain;
+        return name=="Master" && readable;
+    }
+}
+public class AudioMixerGroup : Object
+{
+    public AudioMixer audioMixer=new AudioMixer();
+}
+}
+namespace UnityEngine
+{
+public class CanvasRenderer : Component
+{
+    public float alpha;
+    public float GetAlpha(){return alpha;}
+}
+public class BoxCollider : Collider {}
+public class AudioClip : Object
+{
+    public string name="TV Sound";
+    public float length=41.99998f;
+    public int channels=2, frequency=48000, samples=2015999;
+}
+public class AudioSource : Behaviour
+{
+    public AudioClip clip=new AudioClip();
+    public Audio.AudioMixerGroup outputAudioMixerGroup=new Audio.AudioMixerGroup();
+    public bool mute, isVirtual, loop=true, isPlaying=true;
+    public float volume=.688f, pitch=1;
+    public int timeSamples;
+}
+public class AudioListener : Behaviour
+{
+    public static bool pause;
+    public static float volume=1;
 }
 }
