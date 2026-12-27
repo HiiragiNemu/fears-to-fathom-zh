@@ -14,7 +14,11 @@ python src/prepare.py --font .\NotoSC.ttf
 .\src\package.ps1 -Version '0.1.0-local'
 ```
 
-用非生产副本依次运行 `FTF-ZH.exe check "游戏目录"`、`Install.cmd "游戏目录"`、`Verify.cmd "游戏目录"`、`Restore.cmd "游戏目录"`，再做一次原版 check。每条命令退出码应为 0。文件哈希不匹配时必须中止，不能靠重写哈希白名单强行兼容。
+现在每一集单独生成一个 ZIP。请用 PowerShell 7。从根目录运行编译脚本时，它也会调用 `src/launchers.ps1`，为每集编译独立的自动、手动、校验与还原入口并绑定运行库摘要。任一资源重新编译后都要重新生成启动器。
+
+测试只在独立副本中进行。第一个参数为动作，第二个参数为游戏目录：依次用 `一键安装.exe check <目录>`、`一键安装.exe --root <目录>`、`校验安装.exe --root <目录>`、`卸载汉化.exe --root <目录>`、`一键安装.exe check <目录>` 测试。`手动安装.exe export <目录>` 可从原版生成覆盖文件，自动化按输出的 OVERLAY 路径复制。用 `--library <模拟 Steam 根目录>` 限定发现范围，避免测试接触个人安装。双击或直接拖入目录才会弹窗。
+
+`tests/LocatorTests.cs` 是独立的库定位测试，不需要运行游戏；按 `tests/LocatorTests.ps1` 运行。程序遇到错集、备份不匹配、文件被占用等异常时应中止。
 
 ## 实现
 

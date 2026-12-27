@@ -1,4 +1,4 @@
-param([string]$Library="C:\Program Files (x86)\Steam\steamapps\common",[string]$Cecil,[string]$License)
+﻿param([string]$Library="C:\Program Files (x86)\Steam\steamapps\common",[string]$Cecil,[string]$License)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 $compiler="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
@@ -17,7 +17,4 @@ if($Cecil){
  Copy-Item -LiteralPath $License build\Mono.Cecil.LICENSE.txt -Force
 }
 Copy-Item docs\OFL.txt build\OFL.txt -Force
-if(Test-Path src\Patch.cs){
- & $compiler /nologo /optimize+ /codepage:65001 /out:build\FTF-ZH.exe /reference:build\Mono.Cecil.dll /r:System.Windows.Forms.dll src\Patch.cs
- if($LASTEXITCODE){throw 'Installer'}
-}
+& "$PSScriptRoot\launchers.ps1"

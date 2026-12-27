@@ -1,50 +1,55 @@
-# 《溯源之惧》简体中文补丁使用指南
+# 《溯源之惧》简体中文补丁 · 第十一版
 
-**[下载最新版 ZIP · 第十版 RC1（公开试用）](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/download/v0.1.0-preview.10-rc.1/Fears-to-Fathom-zh-CN-0.1.0-preview.10-rc.1.zip)** · [发布说明](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.10-rc.1)
-
-适用于 Windows Steam 版。第一、二集共用一个 ZIP，可以只装其中一集。请选择上面的 ZIP，不要下载 `Source code`。
-
-## 安装前
-
-先退出游戏。首次安装请直接看「开始使用」。
-
-- **已装旧版**：运行旧版 `Restore.cmd`，选择要更新的游戏目录。等到 `RESTORE OK` 后再安装新版。新旧补丁请分开解压。
-- **从第九版升级到 RC1**：只需还原并更新第二集。第一集组件相同，不用重装。
-
-## 开始使用
-
-1. **找到游戏目录。** 在 Steam 库中右键游戏，选择「管理 → 浏览本地文件」。打开的文件夹就是游戏根目录，里面能看到游戏的 `.exe` 文件。
-2. **安装补丁。** 把 ZIP 完整解压到游戏目录之外，保留 `ep1` 和 `ep2` 子目录。双击 `Install.cmd`，选择上一步找到的游戏根目录，不要选 `_Data` 文件夹。看到 `VERIFY OK` 即安装成功。要安装另一集，再运行一次。
-3. **从 Steam 启动。** 第一集直接显示中文。第二集如未显示中文，在主菜单语言栏选择第一项「简体中文」。
-
-| 分集 | 默认游戏文件夹 | Steam 构建号 |
+| 第十一版 · Windows Steam | 支持的构建号 | 下载简体中文补丁 |
 | --- | --- | --- |
-| 第一集 · 独自在家 | `Fears to Fathom - Episode 1` | 12639265 |
-| 第二集 · 诺伍德搭车惊魂 | `Fears to Fathom - Episode 2` | 11738415 |
+| 第一集《独自在家》 · Home Alone | 12639265 | **[下载第一集 ZIP](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/download/v0.1.0-preview.11/Fears-to-Fathom-EP1-Home-Alone-zh-CN-0.1.0-preview.11.zip)** |
+| 第二集《诺伍德搭车惊魂》 · Norwood Hitchhike | 11738415 | **[下载第二集 ZIP](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/download/v0.1.0-preview.11/Fears-to-Fathom-EP2-Norwood-Hitchhike-zh-CN-0.1.0-preview.11.zip)** |
 
-## 还原与更新
+两个 ZIP 分别安装，各自只适用于一集。两集都玩就分别解压、分别安装。不要混合文件，也不要下载 GitHub 自动生成的 `Source code`。
 
-- **检查安装**：退出游戏，用同一补丁包的 `Verify.cmd` 选择游戏根目录。成功时显示 `VERIFY OK`。
-- **卸载或回退**：退出游戏，用当前已装版本的 `Restore.cmd` 选择同一目录。看到 `RESTORE OK` 就已还原。想换回旧版，再用旧版的 `Install.cmd` 安装。
-- **保留备份**：不要删除游戏目录里的 `MagiusFTF-Backup`。它保存原版文件和安装记录，不是游戏存档。
+## 一键安装
 
-## 常见问题
+1. 退出游戏，把对应 ZIP **完整解压**到单独的文件夹，不要在压缩包里运行程序。
+2. 打开解压出来的文件夹，双击 **`一键安装.exe`**。如果 Windows 隐藏扩展名，文件名会显示为「一键安装」。程序自动检测 Steam 库、备份、安装并校验。
+3. 安装成功后从 Steam 启动。第一集直接进入中文菜单；第二集如未显示中文，选择主菜单语言栏第一项「简体中文」。
 
-**安装或还原时提示版本不匹配、文件被修改？** 请停止操作，保留备份，不要手动覆盖 DLL。核对所选目录、游戏构建号和其他模组。仍有问题时，请[提交反馈](https://github.com/HiiragiNemu/fears-to-fathom-zh/issues/new?template=zh-feedback.md)，注明分集、补丁版本和报错文字。不要上传存档或游戏文件。
+**升级**：第九版、RC1 文件和原版备份完整时可直接升级，不用先卸载。第十一版两集都有调整。其他旧版本请用原包的 `Restore.cmd` 还原后再装。
 
-**第二集要另装中文语言包吗？** 不用。RC1 会选用本机匹配的旧简中译文，资源不匹配时自动使用补丁自带的译文。
+## 找不到游戏目录
 
-**为什么街景里还有英文？** 路牌、店招和广告保留原貌。第二集遇到与剧情有关的告示或物品时，靠近并对准它查看译注。
+在 Steam 库里右键对应游戏，选择「管理 → 浏览本地文件」。在安装器的弹窗中选这个文件夹，或双击 `手动安装.exe`，选择该目录后点「是」。也可以把游戏目录拖到安装程序上。
 
-<details>
-<summary>文件校验与源码版本说明</summary>
+| 分集 | 应能看到的游戏文件 |
+| --- | --- |
+| 第一集 | `Fears To Fathom.exe` |
+| 第二集 | `Fears To Fathom - Norwood Hitchhike.exe` |
 
-本指南对应公开试用版 `v0.1.0-preview.10-rc.1`，不代表已完成有声全流程和全部支线测试。RC1 包内的 `Feedback.html` 可离线填写，不会自动上传内容。
+不要选 `_Data`、`Managed` 或补丁文件夹。也可以将**整个解压出的补丁文件夹**放到游戏根目录，再运行里面的 `一键安装.exe`。
 
-- 文件名：`Fears-to-Fathom-zh-CN-0.1.0-preview.10-rc.1.zip`
-- 大小：447,609 字节
-- SHA-256：`4285754f4f0e6dfe8e2ff3bb9b51ef93b3c2a757fa20a39860198ca29694b0a6`
+## 手动复制覆盖
 
-`main` 中的 `dev.road` 为未发布的源码修订，另含限时文字精简、转场字幕避让、双件行李提示及公路提示分行。自行构建时请按实际版本分别还原，两集的组件都与 RC1 不同。详见[本地构建](https://github.com/HiiragiNemu/fears-to-fathom-zh/blob/main/docs/BUILD.md)和[测试范围](https://github.com/HiiragiNemu/fears-to-fathom-zh/blob/main/docs/QA.md)。
+适用于想自己复制文件的玩家。请从未安装补丁的原版开始，已安装时先还原。
 
-</details>
+1. 退出游戏，运行 `手动安装.exe`，选中游戏根目录，在确认框中点「否」。
+2. 程序会先备份并生成本机专用的覆盖目录。此时**尚未完成安装**。打开提示中的文件夹，将里面的 `Fears To Fathom_Data`（第一集）或 `Fears To Fathom - Norwood Hitchhike_Data`（第二集）复制到游戏根目录，合并文件夹并替换同名文件。
+3. 双击 `校验安装.exe`。若中途取消或只复制了一部分，运行 `卸载汉化.exe` 恢复原版。
+
+不要直接复制压缩包里的 `ep1` 或 `ep2` 目录。生成的覆盖文件含本机游戏数据，请勿上传或转发。
+
+## 校验、卸载与排错
+
+- 退出游戏后，用 `校验安装.exe` 检查安装，或用 `卸载汉化.exe` 还原本集。找不到目录时手动选择，或将对应游戏文件夹拖到该程序上。
+- 保留游戏目录中的 `MagiusFTF-Backup`，这里保存原件和安装记录，不是游戏存档。还原时不删除原版备份。
+- 文件被占用时，关闭游戏及占用文件的程序再试。若提示版本不匹配、备份异常或第三方改动，请停下，不要强行覆盖。
+- [反馈问题](https://github.com/HiiragiNemu/fears-to-fathom-zh/issues/new?template=zh-feedback.md)时请注明分集、构建号、版本和原始报错。包内的 `Feedback.html` 可以离线填写。请勿上传游戏文件、存档或含个人信息的截图。
+
+## 版本与校验值
+
+公开预览版 `0.1.0-preview.11`。保留美国街景的路牌、店招等环境英文。第二集会优先使用匹配的旧简中译文，缺少相应资源时使用补丁内置译文，无需另装语言包。
+
+| 分集 | 文件大小 | SHA-256 |
+| --- | ---: | --- |
+| EP1 | 437,327 字节 | `fc7759d39dcf05910c669107efbc3c7372bdaea265850e670d56f95e9a2631ec` |
+| EP2 | 308,352 字节 | `7b7b65a8c405d97b65e6bc78fe3f3bc20c0be55457ffe1565d34ae9520084952` |
+
+[发布说明](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.11) · [测试范围](QA.md)

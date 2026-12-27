@@ -1,19 +1,17 @@
 # 溯源之惧 · Fears to Fathom 简体中文补丁
 
-**[下载最新版 ZIP · 第十版 RC1（公开试用）](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/download/v0.1.0-preview.10-rc.1/Fears-to-Fathom-zh-CN-0.1.0-preview.10-rc.1.zip)** · [安装教程](docs/GUIDE.md) · [版本说明](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.10-rc.1)
+| 第十一版 · Windows Steam | 支持的构建号 | 下载简体中文补丁 |
+| --- | --- | --- |
+| 第一集《独自在家》 · Home Alone | 12639265 | **[下载第一集 ZIP](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/download/v0.1.0-preview.11/Fears-to-Fathom-EP1-Home-Alone-zh-CN-0.1.0-preview.11.zip)** |
+| 第二集《诺伍德搭车惊魂》 · Norwood Hitchhike | 11738415 | **[下载第二集 ZIP](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/download/v0.1.0-preview.11/Fears-to-Fathom-EP2-Norwood-Hitchhike-zh-CN-0.1.0-preview.11.zip)** |
 
-Windows Steam 版非官方汉化，支持第一集《独自在家》（Home Alone）和第二集《诺伍德搭车惊魂》（Norwood Hitchhike）。两集共用一个 ZIP，不含游戏本体。
+非官方预览版，不含游戏本体。**每集一个包**，只下载你要玩的那一集。不要选 `Source code`。
 
-**已装旧版？** 请先退出游戏，用旧版 `Restore.cmd` 还原，再安装新版。从第九版升级只需更新第二集。
+## 一键安装
 
-## 三步安装
+退出游戏，完整解压 ZIP，双击 **`一键安装.exe`**。程序会查找本集的 Steam 目录，备份原件并自动安装、校验。成功后从 Steam 启动。第二集如未显示中文，选择主菜单语言栏第一项「简体中文」。
 
-1. 退出游戏，把 ZIP 完整解压到游戏目录之外。
-2. 双击 `Install.cmd`，选择能看到游戏 `.exe` 的文件夹。出现 `VERIFY OK` 即安装成功。两集需分别安装。
-3. 从 Steam 启动。第一集直接显示中文；第二集如未显示中文，在主菜单语言栏选择第一项「简体中文」。
+- **找不到游戏？** 在弹窗中选择含游戏 EXE 的文件夹，也可运行 `手动安装.exe`。需要自己复制覆盖时，[按教程操作](docs/GUIDE.md#手动复制覆盖)。
+- **升级或卸载**：第九版和 RC1 文件完整时可直接升级。卸载请运行 `卸载汉化.exe`。保留游戏目录中的 `MagiusFTF-Backup`。
 
-## 卸载还原
-
-退出游戏，运行当前版本的 `Restore.cmd`，选择同一游戏目录。看到 `RESTORE OK` 即已还原。请保留 `MagiusFTF-Backup` 备份。
-
-[反馈问题](https://github.com/HiiragiNemu/fears-to-fathom-zh/issues/new?template=zh-feedback.md) · [历史版本](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases) · [本地构建](docs/BUILD.md)
+[完整教程](docs/GUIDE.md) · [更新说明](https://github.com/HiiragiNemu/fears-to-fathom-zh/releases/tag/v0.1.0-preview.11) · [问题反馈](https://github.com/HiiragiNemu/fears-to-fathom-zh/issues/new?template=zh-feedback.md) · [本地构建](docs/BUILD.md)
